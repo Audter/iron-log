@@ -167,7 +167,11 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .skiprow{padding:6px 0;border-top:1px solid var(--line);align-items:center}
 .sg .mini{flex:none;width:44px;height:44px;border-radius:8px;background:var(--surface);overflow:hidden}
 .sg .sn i{font-style:normal;font-size:11px;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:1px 7px;margin-left:4px}
-.sheet h3{margin-top:6px}.ok b{font-family:var(--display);font-size:16px}
+.sheet h3{margin-top:6px}
+.eqb{font-weight:600;font-size:11px;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.sheet .in>*{flex-shrink:0}
+.eqf{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex-shrink:0}.eqf .chipbtn{flex:none}
+#exq{width:100%}.ok b{font-family:var(--display);font-size:16px}
 .photo{justify-content:flex-start;text-align:left;padding:14px 16px}
 .photo small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .cam{width:38px;height:38px;border-radius:50%;background:var(--accent);flex:none;position:relative}
@@ -386,6 +390,97 @@ const SWAPS={
  core:['kneeraise','captain','cablecrunch','plank','deadbug']
 };
 const GROUP_TH={press_h:'ดันอก',row:'ดึงหลัง (แนวนอน)',press_v:'ดันไหล่',pull_v:'ดึงหลัง (แนวตั้ง)',reardelt:'ไหล่หลัง',squat:'สควอท / ขาหน้า',hinge:'สะโพก / หลังล่าง',hamcurl:'ต้นขาหลัง',quad:'ต้นขาหน้า',calf:'น่อง',lateral:'ไหล่ข้าง',triceps:'หลังแขน',biceps:'หน้าแขน',single:'ขาข้างเดียว',glute:'ก้น',core:'หน้าท้อง'};
+/* equipment + more exercises: [id,name,Thai,sets,lo,hi,inc,rest,bar,figAlias,cues,equipment,group] */
+const EQUIP={bb:'บาร์เบล',db:'ดัมเบล',ez:'EZ bar',cable:'เคเบิล',machine:'เครื่อง',smith:'สมิธ',kb:'เคตเทิลเบล',bw:'น้ำหนักตัว',band:'ยางยืด',trap:'ทราปบาร์',landmine:'แลนด์ไมน์'};
+const EQ={bench:'bb',row:'bb',ohp:'bb',pulldown:'cable',facepull:'cable',squat:'bb',rdl:'bb',legpress:'machine',legcurl:'machine',calf:'machine',incdb:'db',cablerow:'cable',dbohp:'db',lateral:'db',pushdown:'cable',curl:'db',deadlift:'bb',bss:'db',hipthrust:'bb',legext:'machine',kneeraise:'bw',
+ dbbench:'db',machinechest:'machine',smithincline:'smith',pushup:'bw',dbrow:'db',machinerow:'machine',tbarrow:'landmine',machineshoulder:'machine',arnold:'db',pullup:'bw',cgpulldown:'cable',straightarm:'cable',pecdeckrear:'machine',dbreardelt:'db',gobletsquat:'db',hacksquat:'machine',smithsquat:'smith',dbrdl:'db',trapbar:'trap',backext:'machine',cablepull:'cable',seatedcurl:'machine',seatedcalf:'machine',legpresscalf:'machine',cablelateral:'cable',machinelateral:'machine',ohext:'cable',dips:'bw',skull:'ez',hammer:'db',cablecurl:'cable',ezcurl:'ez',lunge:'db',revlunge:'db',stepup:'db',machinethrust:'machine',glutebridge:'bw',cablekick:'cable',cablecrunch:'cable',captain:'bw',plank:'bw',deadbug:'bw'};
+Object.assign(SWAPS,{fly:[],traps:[],adduct:[]});
+Object.assign(GROUP_TH,{fly:'อก (แยกแขน / fly)',traps:'บ่า / แบกถือ',adduct:'ต้นขาด้านใน'});
+const MORE=[
+ ['inclinebb','Incline Barbell Bench','ดันอกบาร์เอียง',3,6,10,2.5,120,1,'incdb',['ม้านั่งเอียง ~30°','บาร์ลงแตะอกส่วนบน'],'bb','press_h'],
+ ['machineincline','Incline Chest Press Machine','เครื่องดันอกเอียง',3,10,12,5,90,0,'incdb',['ปรับเบาะให้ด้ามจับระดับอกบน','ดันออกไม่ล็อกศอก'],'machine','press_h'],
+ ['cablepress','Cable Chest Press','ดันอกเคเบิลยืน',3,10,12,2.5,90,0,null,['ก้าวเท้าหน้าหนึ่งก้าว ลำตัวนิ่ง','ดันมือมาชนกันหน้าอก'],'cable','press_h'],
+ ['floorpress','DB Floor Press','นอนพื้นดันดัมเบล (น้ำหนัก/ข้าง)',3,8,12,2,90,0,null,['ศอกแตะพื้นเบาๆ แล้วดันขึ้น','ปลอดภัยต่อหัวไหล่'],'db','press_h'],
+ ['smithbench','Smith Bench Press','ดันอกสมิธราบ',3,8,10,2.5,120,0,'bench',['บาร์ลงแตะอกระดับใต้หัวนม','ล็อกตะขอเมื่อจบเซ็ต'],'smith','press_h'],
+ ['cablefly','Cable Fly','บีบอกเคเบิล',3,12,15,2.5,60,0,null,['ศอกงอเล็กน้อยค้างไว้','บีบมือมาชนกันหน้าอก'],'cable','fly'],
+ ['lowfly','Low-to-High Cable Fly','บีบอกเคเบิลล่างขึ้นบน (อกบน)',3,12,15,2.5,60,0,null,['รอกต่ำ ดึงขึ้นมาระดับคาง','เน้นอกส่วนบน'],'cable','fly'],
+ ['pecdeck','Pec Deck','เครื่องบีบอก',3,12,15,5,60,0,null,['ไหล่ลง อกยก','บีบค้าง 1 วินาที'],'machine','fly'],
+ ['dbfly','DB Fly','กางแขนดัมเบลบนม้านั่ง',3,10,12,1,60,0,null,['ลงจนรู้สึกยืดอก ไม่ลงลึกเกิน','ศอกงอเล็กน้อยตลอด'],'db','fly'],
+ ['csdbrow','Chest-supported DB Row','โรว์ดัมเบลนอนคว่ำม้านั่งเอียง',3,10,12,2,75,0,null,['อกแนบเบาะ ไม่ใช้แรงเหวี่ยง','ดึงศอกไปข้างหลัง'],'db','row'],
+ ['pendlay','Pendlay Row','โรว์บาร์จากพื้น',3,6,8,2.5,120,1,'row',['ลำตัวเกือบขนานพื้น','บาร์กลับไปวางพื้นทุกครั้ง'],'bb','row'],
+ ['widecablerow','Wide-grip Cable Row','โรว์เคเบิลจับกว้าง',3,10,12,2.5,90,0,'cablerow',['ดึงเข้าหาอกล่าง','ศอกกางออก เน้นหลังบน'],'cable','row'],
+ ['invrow','Inverted Row','ดึงตัวใต้บาร์ (นับครั้ง)',3,8,15,0,75,0,null,['ลำตัวตรงเป็นแผ่นไม้','ดึงอกเข้าหาบาร์'],'bw','row'],
+ ['meadows','Meadows Row','โรว์แลนด์ไมน์ข้างเดียว',3,8,12,2.5,90,0,null,['ยืนตั้งฉากกับบาร์','ดึงศอกขึ้นสูง'],'landmine','row'],
+ ['kbrow','KB Row','โรว์เคตเทิลเบล (ข้างเดียว)',3,10,12,2,75,0,'row',['หลังตรง','ดึงเข้าหาสะโพก'],'kb','row'],
+ ['bandrow','Band Row','โรว์ยางยืด',3,12,20,0,60,0,null,['ยึดยางระดับอก','บีบสะบักค้าง'],'band','row'],
+ ['pushpress','Push Press','ดันบาร์เหนือศีรษะใช้แรงขาช่วย',3,5,8,2.5,120,1,'ohp',['ย่อเข่าเล็กน้อยแล้วส่งแรง','ล็อกแขนเหนือศีรษะ'],'bb','press_v'],
+ ['smithohp','Smith Shoulder Press','ดันไหล่สมิธนั่ง',3,8,10,2.5,90,0,'dbohp',['บาร์ลงถึงระดับคาง','หลังพิงเบาะ'],'smith','press_v'],
+ ['landminepress','Landmine Press','ดันแลนด์ไมน์ (ข้างเดียว)',3,8,12,2.5,90,0,null,['ดันขึ้นและไปข้างหน้า','เป็นมิตรกับหัวไหล่'],'landmine','press_v'],
+ ['kbpress','KB Overhead Press','ดันเคตเทิลเบลเหนือศีรษะ',3,8,10,2,90,0,'ohp',['เกร็งก้นและท้อง','ข้อมือตรง'],'kb','press_v'],
+ ['widepulldown','Wide-grip Pulldown','ดึงหลังจับกว้าง',3,10,12,2.5,90,0,'pulldown',['จับกว้างกว่าไหล่','ดึงถึงอกบน'],'cable','pull_v'],
+ ['machinepulldown','Machine Pulldown','เครื่องดึงหลัง',3,10,12,5,90,0,'pulldown',['ล็อกต้นขาใต้แผ่น','ดึงศอกลงข้างตัว'],'machine','pull_v'],
+ ['saPulldown','Single-arm Cable Pulldown','ดึงเคเบิลข้างเดียว',3,10,12,2.5,60,0,'pulldown',['ดึงศอกลงชิดสะโพก','ยืดเต็มช่วงด้านบน'],'cable','pull_v'],
+ ['chinup','Chin-up','ดึงข้อหงายมือ (นับครั้ง)',3,5,10,0,120,0,null,['จับหงายมือกว้างเท่าไหล่','ดึงจนคางพ้นบาร์'],'bw','pull_v'],
+ ['bandpulldown','Band Pulldown','ดึงยางยืดลง',3,12,20,0,60,0,null,['ยึดยางสูง','ดึงศอกลงข้างตัว'],'band','pull_v'],
+ ['cablerear','Cable Rear Delt Fly','กางแขนเคเบิลไหล่หลัง',2,12,15,1,60,0,null,['ไขว้สายเคเบิล','กางแขนออกระดับไหล่'],'cable','reardelt'],
+ ['pullapart','Band Pull-apart','ดึงยางยืดออกข้าง',2,15,25,0,45,0,null,['แขนตรงระดับไหล่','บีบสะบักค้าง'],'band','reardelt'],
+ ['leanlateral','Lean-away Lateral Raise','ยกข้างเอนตัว (ข้างเดียว)',2,12,15,1,60,0,'lateral',['จับเสาแล้วเอนตัวออก','ยกถึงระดับไหล่'],'db','lateral'],
+ ['uprightez','EZ-bar Upright Row','ดึงบาร์ EZ ขึ้นตรง',2,10,12,2.5,60,0,null,['จับกว้างกว่าไหล่','ดึงศอกขึ้นถึงระดับไหล่ ไม่สูงเกิน'],'ez','lateral'],
+ ['bandlateral','Band Lateral Raise','ยกข้างยางยืด',2,15,20,0,45,0,'lateral',['เหยียบยางไว้','ยกถึงระดับไหล่'],'band','lateral'],
+ ['frontsquat','Front Squat','สควอทบาร์หน้า',3,5,8,2.5,150,1,'squat',['บาร์พาดไหล่หน้า ศอกสูง','ลำตัวตั้งตรงกว่า back squat'],'bb','squat'],
+ ['beltsquat','Belt Squat','เครื่องเบลท์สควอท',3,8,12,5,120,0,'squat',['เข็มขัดรัดสะโพก ไม่กดหลัง','ลงลึก เข่าตามปลายเท้า'],'machine','squat'],
+ ['pendulum','Pendulum Squat','เครื่องเพนดูลัมสควอท',3,8,12,5,120,0,'squat',['หลังแนบเบาะ','ลงลึกเท่าที่ทำได้'],'machine','squat'],
+ ['kbgoblet','KB Goblet Squat','สควอทถือเคตเทิลเบล',3,10,15,2,75,0,'squat',['ถือเคตเทิลเบลชิดอก','ลงลึก หลังตรง'],'kb','squat'],
+ ['boxsquat','Box Squat','สควอทนั่งกล่อง',3,5,8,2.5,150,1,'squat',['นั่งแตะกล่องเบาๆ ไม่ทิ้งน้ำหนัก','ดันขึ้นทันที'],'bb','squat'],
+ ['goodmorning','Good Morning','กู๊ดมอร์นิ่ง',3,8,10,2.5,90,1,'rdl',['บาร์บนบ่า งอเข่าเล็กน้อย','ก้มด้วยสะโพก หลังตรง'],'bb','hinge'],
+ ['kbswing','KB Swing','เหวี่ยงเคตเทิลเบล',3,12,20,2,60,0,null,['ส่งแรงจากสะโพก ไม่ใช่แขน','บีบก้นที่จุดสูงสุด'],'kb','hinge'],
+ ['sumodl','Sumo Deadlift','เดดลิฟต์ซูโม่',3,5,6,5,180,1,'deadlift',['ยืนกว้าง ปลายเท้าชี้ออก','ดันเข่าออก หลังตรง'],'bb','hinge'],
+ ['slrdl','Single-leg RDL','RDL ขาเดียวถือดัมเบล',3,8,10,2,75,0,'rdl',['สะโพกตรง ไม่บิด','ขาหลังยกเป็นแนวเดียวกับลำตัว'],'db','hinge'],
+ ['rackpull','Rack Pull','ดึงบาร์จากแร็กระดับเข่า',3,5,8,5,150,1,'deadlift',['บาร์เริ่มที่ระดับใต้เข่า','ล็อกสะโพกด้านบน'],'bb','hinge'],
+ ['nordic','Nordic Curl','นอร์ดิกเคิร์ล (นับครั้ง)',3,4,8,0,90,0,null,['ล็อกส้นเท้า ลำตัวตรง','ลงช้าที่สุด ใช้มือรับ'],'bw','hamcurl'],
+ ['standcurl','Standing Cable Leg Curl','งอเข่าเคเบิลยืน (ข้างเดียว)',2,10,15,2.5,60,0,null,['ใส่สายรัดข้อเท้า','งอเข่า สะโพกนิ่ง'],'cable','hamcurl'],
+ ['sissy','Sissy Squat','ซิสซี่สควอท',2,8,15,0,60,0,null,['จับเสาช่วยทรงตัว','เข่าไปหน้า ลำตัวเอนหลัง'],'bw','quad'],
+ ['spanish','Spanish Squat','สควอทยางยืดรั้งเข่า',3,12,15,0,60,0,null,['ยางรั้งหลังเข่า','ลำตัวตั้ง ลงจนต้นขาขนานพื้น'],'band','quad'],
+ ['sllegpress','Single-leg Leg Press','เลกเพรสขาเดียว',2,10,12,5,60,0,'legpress',['เท้ากลางแท่น','ไม่ล็อกเข่า'],'machine','quad'],
+ ['smithcalf','Smith Calf Raise','เขย่งน่องสมิธ',3,10,15,5,60,0,'calf',['ปลายเท้าบนแผ่นน้ำหนัก','ลงยืดสุด ขึ้นสุด'],'smith','calf'],
+ ['sldbcalf','Single-leg DB Calf Raise','เขย่งน่องขาเดียวถือดัมเบล',3,10,15,2,45,0,'calf',['จับราวช่วยทรงตัว','ค้างด้านบน 1 วินาที'],'db','calf'],
+ ['ropepush','Rope Pushdown','กดเชือกหลังแขน',2,12,15,2.5,60,0,'pushdown',['ศอกนิ่งข้างลำตัว','แยกเชือกออกที่ด้านล่าง'],'cable','triceps'],
+ ['ezfrench','EZ-bar French Press','ยกบาร์ EZ เหนือศีรษะเหยียดแขน',2,10,12,2.5,60,0,null,['ศอกชี้ขึ้น ไม่บานออก','ลงหลังศีรษะ ยืดเต็มช่วง'],'ez','triceps'],
+ ['cgbench','Close-grip Bench Press','ดันบาร์จับแคบ',3,6,10,2.5,90,1,'bench',['จับกว้างเท่าไหล่','ศอกชิดลำตัว'],'bb','triceps'],
+ ['dbkickback','DB Kickback','เตะแขนหลังดัมเบล',2,12,15,1,45,0,null,['ต้นแขนขนานพื้นนิ่ง','เหยียดสุด บีบค้าง'],'db','triceps'],
+ ['machinedip','Machine Dip','เครื่องดิปส์',2,10,12,5,60,0,null,['นั่งหลังตรง','กดลงจนแขนเหยียด'],'machine','triceps'],
+ ['preacherez','EZ-bar Preacher Curl','ม้วนแขนบาร์ EZ บนม้านั่งพรีชเชอร์',2,8,12,2.5,60,0,null,['ต้นแขนแนบเบาะ','ลงจนเกือบเหยียด ไม่กระแทก'],'ez','biceps'],
+ ['inclinecurl','Incline DB Curl','ม้วนแขนดัมเบลบนม้านั่งเอียง',2,10,12,1,60,0,'curl',['ม้านั่งเอียง ~45° แขนห้อยหลังลำตัว','ยืดเต็มช่วงด้านล่าง'],'db','biceps'],
+ ['bayesian','Bayesian Cable Curl','ม้วนแขนเคเบิลหันหลังให้รอก',2,10,15,2.5,60,0,null,['รอกต่ำ หันหลังให้เครื่อง','แขนอยู่หลังลำตัว ยืดเต็มที่'],'cable','biceps'],
+ ['conccurl','Concentration Curl','ม้วนแขนนั่งท้าวเข่า',2,10,12,1,45,0,null,['ศอกพิงด้านในต้นขา','บีบค้างด้านบน'],'db','biceps'],
+ ['bbcurl','Barbell Curl','ม้วนแขนบาร์ตรง',2,8,12,2.5,60,0,'curl',['ศอกนิ่ง ไม่โยกตัว','ลงช้า'],'bb','biceps'],
+ ['revcurlez','EZ-bar Reverse Curl','ม้วนแขนคว่ำมือบาร์ EZ',2,12,15,2.5,45,0,'curl',['จับคว่ำมือ','เน้นแขนท่อนล่าง'],'ez','biceps'],
+ ['machinecurl','Machine Preacher Curl','เครื่องม้วนแขน',2,10,12,5,60,0,null,['ต้นแขนแนบเบาะ','ปล่อยลงช้า'],'machine','biceps'],
+ ['smithsplit','Smith Split Squat','สปลิตสควอทสมิธ',3,8,10,2.5,90,0,'bss',['เท้าหน้าห่างพอให้เข่า ~90°','ลงตรงๆ'],'smith','single'],
+ ['latlunge','Lateral Lunge','ลันจ์ด้านข้าง (น้ำหนัก/ข้าง)',3,8,10,2,75,0,null,['ก้าวออกข้าง ดันสะโพกไปหลัง','ขาอีกข้างเหยียดตรง'],'db','single'],
+ ['kbsplit','KB Split Squat','สปลิตสควอทถือเคตเทิลเบล',3,8,12,2,75,0,'bss',['ลำตัวตั้ง','เข่าหลังเกือบแตะพื้น'],'kb','single'],
+ ['abductor','Hip Abduction Machine','เครื่องกางขา (ก้นด้านข้าง)',3,12,20,5,60,0,null,['เอนตัวไปหน้าเล็กน้อยเน้นก้น','ค้างด้านนอก 1 วินาที'],'machine','glute'],
+ ['cableabd','Cable Hip Abduction','กางขาเคเบิล (ข้างเดียว)',2,12,15,1,45,0,null,['ยืนตรงจับเครื่อง','กางขาออกข้าง ไม่เอียงลำตัว'],'cable','glute'],
+ ['frogpump','Frog Pump','ฟร็อกปั๊ม (นับครั้ง)',2,20,30,0,45,0,null,['ฝ่าเท้าประกบกัน เข่ากาง','ดันสะโพกขึ้น บีบก้น'],'bw','glute'],
+ ['bandthrust','Banded Hip Thrust','ดันสะโพกคาดยางยืด',3,15,20,0,60,0,'hipthrust',['ยางคาดสะโพก ยึดสองข้าง','บีบก้นด้านบน'],'band','glute'],
+ ['adductor','Hip Adduction Machine','เครื่องหนีบขา (ต้นขาด้านใน)',3,12,15,5,60,0,null,['เริ่มจากช่วงที่สบาย','หนีบเข้า ปล่อยช้า'],'machine','adduct'],
+ ['cableadd','Cable Hip Adduction','หนีบขาเคเบิล (ข้างเดียว)',2,12,15,1,45,0,null,['ยืนข้างเครื่อง ขาด้านในใส่สายรัด','ดึงขาข้ามหน้าลำตัว'],'cable','adduct'],
+ ['copenhagen','Copenhagen Plank','แพลงก์ข้างวางขาบนม้านั่ง (วินาที)',2,15,30,0,60,0,null,['ขาบนวางบนม้านั่ง','ลำตัวตรง ยกสะโพก'],'bw','adduct'],
+ ['bbshrug','Barbell Shrug','ยักไหล่บาร์',3,10,15,5,60,0,null,['ยักไหล่ขึ้นตรงๆ ไม่หมุน','ค้างด้านบน 1 วินาที'],'bb','traps'],
+ ['dbshrug','DB Shrug','ยักไหล่ดัมเบล',3,12,15,2,60,0,null,['แขนเหยียดข้างลำตัว','ยกไหล่หาหู'],'db','traps'],
+ ['smithshrug','Smith Shrug','ยักไหล่สมิธ',3,12,15,5,60,0,null,['ยืนชิดบาร์','ยกตรง ปล่อยช้า'],'smith','traps'],
+ ['farmer','Farmer\'s Walk','เดินถือดัมเบล (ช่อง REPS = เมตร)',3,20,40,2,90,0,null,['ลำตัวตั้ง ไหล่ลง','ก้าวสั้น เร็ว'],'db','traps'],
+ ['trapcarry','Trap Bar Carry','เดินถือทราปบาร์ (ช่อง REPS = เมตร)',3,20,40,5,90,0,null,['ยกด้วยท่าเดดลิฟต์','เดินตรง ลำตัวนิ่ง'],'trap','traps'],
+ ['hlr','Hanging Leg Raise','ห้อยตัวยกขาตรง',3,8,12,0,60,0,'kneeraise',['ไม่เหวี่ยงตัว','ยกขาถึงระดับสะโพกหรือสูงกว่า'],'bw','core'],
+ ['abwheel','Ab Wheel Rollout','ล้อบริหารหน้าท้อง',3,8,12,0,60,0,null,['หลังไม่แอ่น เกร็งก้น','ไปเท่าที่คุมหลังได้'],'bw','core'],
+ ['pallof','Pallof Press','ดันต้านการบิด (เคเบิล)',3,10,12,1,45,0,null,['ยืนข้างเครื่อง ดันมือออกตรง','ลำตัวไม่หมุนตาม'],'cable','core'],
+ ['woodchop','Cable Woodchop','บิดลำตัวเคเบิล',3,10,12,1,45,0,null,['หมุนจากสะโพกและลำตัว','แขนเกือบตรง'],'cable','core'],
+ ['sideplank','Side Plank','แพลงก์ข้าง (วินาที/ข้าง)',3,20,45,0,45,0,null,['ศอกใต้ไหล่','สะโพกไม่ตก'],'bw','core'],
+ ['declinesitup','Decline Sit-up','ซิทอัพม้านั่งเอียง',3,10,15,0,60,0,null,['ม้วนลำตัวขึ้น','ถือแผ่นน้ำหนักเพิ่มความยาก'],'bw','core'],
+ ['machinecrunch','Machine Crunch','เครื่องครั้นช์',3,12,15,5,60,0,null,['ม้วนลำตัวลง','ไม่ดึงด้วยแขน'],'machine','core'],
+ ['suitcase','Suitcase Carry','เดินถือเคตเทิลเบลข้างเดียว (เมตร/ข้าง)',3,20,40,2,60,0,null,['ลำตัวไม่เอียง','ไหล่ระดับเดียวกัน'],'kb','core']
+];
+MORE.forEach(([id,n,th,sets,lo,hi,inc,rest,bar,fig,c,eq,g])=>{EX[id]={id,n,th,sets,lo,hi,inc,rest,bar,alt:true,c};if(fig)FIGALIAS[id]=fig;EQ[id]=eq;if(!SWAPS[g].includes(id))SWAPS[g].push(id)});
 const GROUP_OF={};for(const [g,ids] of Object.entries(SWAPS))for(const id of ids)if(!GROUP_OF[id])GROUP_OF[id]=g;
 const figKey=id=>FIGS[id]?id:(FIGALIAS[id]&&FIGS[FIGALIAS[id]]?FIGALIAS[id]:null);
 function modsFor(code,date=S.date,create){const D=create?day(date):S.days[date];if(!D)return {};if(!D.mods){if(!create)return {};D.mods={}}
@@ -990,7 +1085,7 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const mine=(D.sets||[]
       <input inputmode="decimal" aria-label="น้ำหนักเซ็ต ${i+1}" id="w-${e.id}-${i}" data-k="w" value="${s.w??''}" placeholder="${phW}">
       <span class="x">×</span><input inputmode="numeric" aria-label="จำนวนครั้งเซ็ต ${i+1}" id="r-${e.id}-${i}" data-k="r" value="${s.r??''}" placeholder="${phR}">
       <button class="chk" data-chk aria-pressed="${!!s.done}" aria-label="เสร็จเซ็ต ${i+1}">✓</button></div>`}).join('');
-  return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
+  return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${EQ[e.id]?`<b class="eqb">${EQUIP[EQ[e.id]]}</b> `:''}${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
     ${slot&&slot.orig?`<span class="pill warn">แทน ${esc(slot.orig.n)}</span> `:''}${slot&&slot.added?'<span class="pill warn">เพิ่มวันนี้</span> ':''}${best?`<span class="pill">e1RM ${Math.round(best)}</span>`:''}
     ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
@@ -1361,19 +1456,31 @@ app.addEventListener('change',e=>{const t=e.target;
 /* ---------- rest timer ---------- */
 let restEnd=0,restDur=1,restTick=null;
 function exOption(id,attr,extra=''){const e=EX[id];const last=lastDoneDate(id);const es=e1rmSeries(id);const b=es.length?es[es.length-1].w:0;
-  return `<button class="sg" ${attr}><span class="sn">${esc(e.n)}${extra}<small>${esc(e.th)} · ${e.sets}×${e.lo}–${e.hi}${last?' · ล่าสุด '+sd(last):''}${b?' · e1RM '+Math.round(b):''}</small></span>${figKey(id)?'<span class="mini">'+artHTML(id,'b')+'</span>':''}</button>`}
+  return `<button class="sg" ${attr}><span class="sn">${esc(e.n)}${EQ[id]?` <b class="eqb">${EQUIP[EQ[id]]}</b>`:''}${extra}<small>${esc(e.th)} · ${e.sets}×${e.lo}–${e.hi}${last?' · ล่าสุด '+sd(last):''}${b?' · e1RM '+Math.round(b):''}</small></span>${figKey(id)?'<span class="mini">'+artHTML(id,'b')+'</span>':''}</button>`}
 function sheetOpen(title,sub,html){const sh=$('#sheet');sh.innerHTML=`<div class="in" role="dialog" aria-modal="true" aria-labelledby="shTtl"><div class="spread"><div><h2 id="shTtl">${title}</h2><p class="small muted">${sub}</p></div><button class="iconbtn" id="demoClose" aria-label="ปิด">×</button></div>${html}</div>`;sh.hidden=false;$('#demoClose').focus()}
-function openSwap(code,slot){const P=PROGRAM[code];const m=modsFor(code);let cur,orig;
+let PICK={eq:'all',q:''};
+function eqChips(ids){const have=new Set(ids.map(id=>EQ[id]).filter(Boolean));
+  return `<div class="eqf" role="group" aria-label="กรองตามอุปกรณ์"><button class="chipbtn${PICK.eq==='all'?' on':''}" data-eqf="all">ทั้งหมด</button>${Object.entries(EQUIP).filter(([k])=>have.has(k)).map(([k,n])=>`<button class="chipbtn${PICK.eq===k?' on':''}" data-eqf="${k}">${n}</button>`).join('')}</div>`}
+const eqOk=id=>PICK.eq==='all'||EQ[id]===PICK.eq;
+const qOk=id=>{const q=normQ(PICK.q);if(!q)return true;const e=EX[id];return normQ(e.n+e.th+(EQUIP[EQ[id]]||'')+(GROUP_TH[GROUP_OF[id]]||'')).includes(q)};
+function openSwap(code,slot){S.pick={kind:'swap',code,slot};const m=modsFor(code);let cur,orig;
   if(slot.startsWith('add:')){cur=(m.add||[])[+slot.slice(4)];orig=cur}else{orig=slot;cur=(m.swap||{})[slot]||slot}
-  const g=GROUP_OF[orig]||GROUP_OF[cur];const ids=(SWAPS[g]||[]).filter(id=>id!==cur);
+  const g=GROUP_OF[orig]||GROUP_OF[cur];const all=(SWAPS[g]||[]).filter((id,i,a)=>a.indexOf(id)===i&&id!==cur&&(id!==orig||slot.startsWith('add:')));
   const back=!slot.startsWith('add:')&&cur!==orig?exOption(orig,`data-swapto="${orig}" data-slot="${slot}" data-code="${code}"`,' <i>ท่าเดิมในโปรแกรม</i>'):'';
+  const list=all.filter(eqOk);
   sheetOpen('เปลี่ยน '+esc(EX[cur].n),`กลุ่ม${GROUP_TH[g]||''} · ใช้กล้ามเนื้อใกล้เคียงกัน · มีผลเฉพาะวันนี้`,
-    `<div class="sugg">${back}${ids.filter(id=>id!==orig||slot.startsWith('add:')).map(id=>exOption(id,`data-swapto="${id}" data-slot="${slot}" data-code="${code}"`)).join('')}</div>
+    `${eqChips(all)}<div class="sugg">${back}${list.map(id=>exOption(id,`data-swapto="${id}" data-slot="${slot}" data-code="${code}"`)).join('')||'<p class="small muted">ไม่มีท่าในกลุ่มนี้ที่ใช้อุปกรณ์นี้</p>'}</div>
     <p class="small muted">น้ำหนักแนะนำของแต่ละท่าคิดจากประวัติของท่านั้นเอง ท่าที่ยังไม่เคยทำจะเริ่มแบบครั้งแรก</p>`)}
-function openAddEx(code){const inPlan=new Set(planFor(code).map(x=>x.e.id));
-  const html=Object.entries(SWAPS).map(([g,ids])=>{const opts=ids.filter((id,i,a)=>a.indexOf(id)===i&&!inPlan.has(id)&&GROUP_OF[id]===g);if(!opts.length)return '';
+function addListHTML(code){const inPlan=new Set(planFor(code).map(x=>x.e.id));let n=0;
+  const html=Object.entries(SWAPS).map(([g,ids])=>{const opts=ids.filter((id,i,a)=>a.indexOf(id)===i&&!inPlan.has(id)&&GROUP_OF[id]===g&&eqOk(id)&&qOk(id));if(!opts.length)return '';n+=opts.length;
     return `<h3>${GROUP_TH[g]}</h3><div class="sugg">${opts.map(id=>exOption(id,`data-addex="${id}" data-code="${code}"`)).join('')}</div>`}).join('');
-  sheetOpen('เพิ่มท่าวันนี้','เลือกท่าที่จะเพิ่มต่อท้ายโปรแกรมวันนี้',html)}
+  return html||'<p class="small muted">ไม่พบท่าที่ตรงกับตัวกรอง</p>'}
+function openAddEx(code){S.pick={kind:'add',code};
+  sheetOpen('เพิ่มท่าวันนี้',`${Object.keys(EX).length} ท่า · กรองตามอุปกรณ์หรือค้นหาชื่อ`,
+    `<input id="exq" type="text" autocomplete="off" placeholder="ค้นหา เช่น fly, ไหล่, EZ, เคเบิล" value="${esc(PICK.q)}" aria-label="ค้นหาท่า">${eqChips(Object.keys(EX))}<div id="exlist">${addListHTML(code)}</div>`)}
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-eqf]');if(!b)return;PICK.eq=b.dataset.eqf;const k=S.pick;if(!k)return;
+  const sc=$('#sheet .in')?$('#sheet .in').scrollTop:0;if(k.kind==='swap')openSwap(k.code,k.slot);else openAddEx(k.code);const inn=$('#sheet .in');if(inn)inn.scrollTop=sc});
+$('#sheet').addEventListener('input',e=>{if(e.target.id!=='exq')return;PICK.q=e.target.value;const k=S.pick;const el=$('#exlist');if(el&&k)el.innerHTML=addListHTML(k.code)});
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-swapto],[data-addex]');if(!b)return;const a=b.dataset;
   const m=modsFor(a.code,S.date,true);
   if(a.swapto){if(a.slot.startsWith('add:'))m.add[+a.slot.slice(4)]=a.swapto;else if(a.swapto===a.slot)delete m.swap[a.slot];else m.swap[a.slot]=a.swapto}
@@ -1392,7 +1499,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='7 · 2 ธ.ค. 2026';
+const APP_VERSION='8 · 2 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
