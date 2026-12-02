@@ -157,7 +157,14 @@ input::placeholder{color:var(--muted);opacity:.75}
 details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .err{color:var(--bad);font-size:14px}
 .ok{color:var(--good);font-size:14px}
-.welcome{border-color:var(--accent);background:var(--accent-soft)}.ok b{font-family:var(--display);font-size:16px}
+.welcome{border-color:var(--accent);background:var(--accent-soft)}
+.adj .row{gap:6px}
+.exact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.exact .chipbtn{padding:3px 10px;font-size:12px}
+.skiprow{padding:6px 0;border-top:1px solid var(--line);align-items:center}
+.sg .mini{flex:none;width:44px;height:44px;border-radius:8px;background:var(--surface);overflow:hidden}
+.sg .sn i{font-style:normal;font-size:11px;color:var(--warn);background:var(--warn-soft);border-radius:999px;padding:1px 7px;margin-left:4px}
+.sheet h3{margin-top:6px}.ok b{font-family:var(--display);font-size:16px}
 .photo{justify-content:flex-start;text-align:left;padding:14px 16px}
 .photo small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 .cam{width:38px;height:38px;border-radius:50%;background:var(--accent);flex:none;position:relative}
@@ -308,6 +315,85 @@ const ORDER=['UA','LA','UB','LB','Z2'];
 const WD_SESSION={1:'UA',2:'LA',3:'UB',4:'LB',5:'Z2'};
 const EX={};ORDER.forEach(k=>PROGRAM[k].ex.forEach(e=>EX[e.id]=e));
 const MAIN_LIFTS=['bench','squat','deadlift','ohp','row','rdl','hipthrust'];
+PROGRAM.REST={name:'พัก',th:'วันนี้ไม่เล่นเวท',plate:'white',wd:'',ex:[]};
+const CHIPS=[...ORDER,'REST'];
+/* alternative exercises: id, name, Thai, sets, lo, hi, inc, rest, bar, figure-alias, cues */
+const ALT=[
+ ['dbbench','DB Bench Press','ดันอกดัมเบลม้านั่งราบ (น้ำหนัก/ข้าง)',3,8,12,2,90,0,'bench',['ดัมเบลลงข้างอก ศอก ~45°','ดันขึ้นเข้าหากันเล็กน้อย']],
+ ['machinechest','Chest Press Machine','เครื่องดันอก',3,10,12,5,90,0,'bench',['ปรับเบาะให้ด้ามจับอยู่ระดับกลางอก','ดันออกไม่ล็อกศอก คืนช้า']],
+ ['smithincline','Smith Incline Press','ดันอกเอียงสมิธ',3,8,10,2.5,120,0,'incdb',['ม้านั่งเอียง ~30°','บาร์ลงแตะอกส่วนบน']],
+ ['pushup','Push-up','วิดพื้น (นับครั้ง)',3,10,20,0,60,0,null,['ลำตัวตรงเป็นแผ่นไม้','อกลงเกือบแตะพื้น']],
+ ['dbrow','One-arm DB Row','โรว์ดัมเบลข้างเดียว (น้ำหนัก/ข้าง)',3,8,12,2,75,0,'row',['มือและเข่าวางบนม้านั่ง หลังขนานพื้น','ดึงดัมเบลเข้าหาสะโพก']],
+ ['machinerow','Machine Row','เครื่องโรว์',3,10,12,5,90,0,'cablerow',['อกแนบเบาะ','ดึงศอกไปด้านหลัง บีบสะบัก']],
+ ['tbarrow','T-Bar Row','โรว์ทีบาร์',3,8,10,5,120,0,'row',['หลังตรง ก้ม ~45°','ดึงเข้าหาท้อง ไม่เหวี่ยง']],
+ ['machineshoulder','Shoulder Press Machine','เครื่องดันไหล่',3,10,12,5,90,0,'dbohp',['ด้ามจับเริ่มระดับหู','ดันขึ้นไม่แอ่นหลัง']],
+ ['arnold','Arnold Press','ดันไหล่หมุนข้อมือ (น้ำหนัก/ข้าง)',3,10,12,2,90,0,'dbohp',['เริ่มฝ่ามือหันเข้าหาตัว','หมุนออกระหว่างดันขึ้น']],
+ ['pullup','Pull-up / Assisted','ดึงข้อ หรือเครื่องช่วยดึงข้อ (นับครั้ง)',3,6,10,0,120,0,null,['เริ่มแขนเหยียดสุด','ดึงจนคางพ้นบาร์ อกเข้าหาบาร์']],
+ ['cgpulldown','Close-grip Pulldown','ดึงหลังจับแคบ',3,10,12,2.5,90,0,'pulldown',['ใช้ด้าม V-bar','ดึงลงถึงอกบน ศอกชิดลำตัว']],
+ ['straightarm','Straight-arm Pulldown','กดแขนตรงเคเบิล',3,12,15,2.5,60,0,null,['แขนเกือบตรงตลอด','กดลงถึงต้นขา รู้สึกที่ปีก']],
+ ['pecdeckrear','Reverse Pec Deck','เครื่องกางแขนไหล่หลัง',2,12,15,2.5,60,0,null,['อกแนบเบาะ แขนระดับไหล่','กางออกด้วยศอก ไม่บีบด้วยมือ']],
+ ['dbreardelt','Rear Delt Raise','ก้มตัวกางแขนดัมเบล',2,12,15,1,60,0,null,['ก้มตัวเกือบขนานพื้น','กางแขนออกข้าง นำด้วยศอก']],
+ ['gobletsquat','Goblet Squat','สควอทถือดัมเบลหน้าอก',3,8,12,2,90,0,'squat',['ดัมเบลชิดอก ศอกอยู่ระหว่างเข่า','ลงลึก หลังตรง']],
+ ['hacksquat','Hack Squat','เครื่องแฮคสควอท',3,8,12,10,120,0,'squat',['หลังแนบเบาะ เท้ากลางแท่น','ลงจนต้นขาขนานแท่น']],
+ ['smithsquat','Smith Squat','สควอทสมิธ',3,6,10,5,150,0,'squat',['เท้าอยู่หน้าบาร์เล็กน้อย','เข่าตามปลายเท้า']],
+ ['dbrdl','DB Romanian Deadlift','RDL ดัมเบล (น้ำหนัก/ข้าง)',3,8,12,2,90,0,'rdl',['ดันก้นไปข้างหลัง ดัมเบลไถชิดขา','หลังตรงตลอด']],
+ ['trapbar','Trap Bar Deadlift','เดดลิฟต์ทราปบาร์',3,5,6,5,180,0,'deadlift',['ยืนกลางบาร์ จับด้ามข้าง','ดันพื้นด้วยขา หลังตรง']],
+ ['backext','45° Back Extension','เครื่องแอ่นหลัง 45°',3,10,15,0,60,0,null,['พับที่สะโพก ไม่ใช่หลัง','ขึ้นจนลำตัวตรงกับขา ไม่แอ่นเกิน']],
+ ['cablepull','Cable Pull-through','ดึงเคเบิลลอดขา',3,12,15,2.5,60,0,'rdl',['หันหลังให้รอก เชือกลอดขา','ดันสะโพกไปหน้า บีบก้น']],
+ ['seatedcurl','Seated Leg Curl','งอเข่าแบบนั่ง',2,10,12,2.5,60,0,'legcurl',['ล็อกต้นขาด้วยแผ่นกด','งอเข่าเต็มช่วง ปล่อยช้า']],
+ ['seatedcalf','Seated Calf Raise','เขย่งน่องแบบนั่ง',3,12,15,5,60,0,'calf',['แผ่นกดวางบนต้นขาใกล้เข่า','ลงยืดสุด ขึ้นสุด']],
+ ['legpresscalf','Calf Press on Leg Press','เขย่งน่องบนเครื่องเลกเพรส',3,12,15,10,60,0,'calf',['ปลายเท้าวางขอบแท่น','เข่าตรงไม่ล็อก']],
+ ['cablelateral','Cable Lateral Raise','ยกข้างเคเบิล (ข้างเดียว)',2,12,15,1,60,0,'lateral',['รอกต่ำ ยืนข้างเครื่อง','ยกถึงระดับไหล่ ลงช้า']],
+ ['machinelateral','Lateral Raise Machine','เครื่องยกข้าง',2,12,15,2.5,60,0,'lateral',['ไหล่ตรงแกนหมุน','ยกถึงระดับไหล่']],
+ ['ohext','Overhead Cable Extension','เหยียดแขนเหนือศีรษะ (เคเบิล)',2,10,15,2.5,60,0,null,['ศอกชี้ไปข้างหน้าและนิ่ง','เหยียดจนสุด ยืดเต็มช่วง']],
+ ['dips','Dips / Assisted Dip','ดิปส์ หรือเครื่องช่วย',2,8,12,0,90,0,null,['ลำตัวตั้ง เน้นหลังแขน','ลงจนศอก ~90°']],
+ ['skull','EZ-bar Skull Crusher','นอนเหยียดแขนบาร์ EZ',2,10,12,2.5,60,0,null,['ศอกชี้ขึ้นนิ่ง','บาร์ลงเหนือหน้าผาก']],
+ ['hammer','Hammer Curl','ม้วนแขนแบบค้อน (น้ำหนัก/ข้าง)',2,10,12,1,60,0,'curl',['ฝ่ามือหันเข้าหากันตลอด','ศอกนิ่งข้างลำตัว']],
+ ['cablecurl','Cable Curl','ม้วนแขนเคเบิล',2,12,15,2.5,60,0,'curl',['ศอกนิ่ง','บีบด้านบน ปล่อยช้า']],
+ ['ezcurl','EZ-bar Curl','ม้วนแขนบาร์ EZ',2,8,12,2.5,60,0,'curl',['ไม่โยกลำตัว','ลงจนแขนเกือบเหยียด']],
+ ['lunge','Walking Lunge','เดินลันจ์ถือดัมเบล (น้ำหนัก/ข้าง)',3,10,12,2,90,0,'bss',['ก้าวยาวพอให้เข่าหน้า ~90°','ลำตัวตั้ง']],
+ ['revlunge','Reverse Lunge','ลันจ์ถอยหลัง (น้ำหนัก/ข้าง)',3,8,10,2,90,0,'bss',['ถอยเท้าหลัง ลงตรงๆ','ดันกลับด้วยส้นเท้าหน้า']],
+ ['stepup','DB Step-up','ก้าวขึ้นกล่อง (น้ำหนัก/ข้าง)',3,8,10,2,90,0,null,['กล่องสูงระดับเข่า','ดันขึ้นด้วยขาบนกล่อง ไม่ส่งด้วยขาล่าง']],
+ ['machinethrust','Hip Thrust Machine','เครื่องดันสะโพก',3,8,12,5,90,0,'hipthrust',['หลังบนพิงเบาะ','ดันจนลำตัวขนานพื้น บีบก้น']],
+ ['glutebridge','Glute Bridge','สะพานสะโพกบนพื้น',3,10,15,5,60,0,null,['นอนหงาย ส้นเท้าใกล้ก้น','ยกสะโพกจนเข่า-สะโพก-ไหล่ตรง']],
+ ['cablekick','Cable Kickback','เตะขาหลังเคเบิล',2,12,15,2.5,60,0,null,['ลำตัวนิ่ง','เตะขาไปหลังด้วยก้น ไม่แอ่นหลัง']],
+ ['cablecrunch','Cable Crunch','ครั้นช์เคเบิล',3,12,15,2.5,60,0,null,['คุกเข่า ม้วนลำตัวลง','ใช้ท้องดึง ไม่ใช้แขน']],
+ ['captain','Captain\'s Chair Knee Raise','ยกเข่าบนเก้าอี้กัปตัน',3,10,15,0,60,0,'kneeraise',['หลังแนบพนัก','ยกเข่าขึ้นและม้วนสะโพก']],
+ ['plank','Plank','แพลงก์ (ช่อง REPS = วินาที)',3,30,60,0,60,0,null,['ลำตัวตรง เกร็งก้นและท้อง','หายใจปกติ']],
+ ['deadbug','Dead Bug','เดดบั๊ก (นับข้างละครั้ง)',3,8,12,0,60,0,null,['หลังล่างแนบพื้นตลอด','เหยียดแขนขาฝั่งตรงข้ามช้าๆ']]
+];
+const FIGALIAS={};
+ALT.forEach(([id,n,th,sets,lo,hi,inc,rest,bar,fig,c])=>{EX[id]={id,n,th,sets,lo,hi,inc,rest,bar,alt:true,c};if(fig)FIGALIAS[id]=fig});
+const SWAPS={
+ press_h:['bench','incdb','dbbench','machinechest','smithincline','pushup'],
+ row:['row','cablerow','dbrow','machinerow','tbarrow'],
+ press_v:['ohp','dbohp','machineshoulder','arnold'],
+ pull_v:['pulldown','cgpulldown','pullup','straightarm'],
+ reardelt:['facepull','pecdeckrear','dbreardelt'],
+ squat:['squat','legpress','hacksquat','gobletsquat','smithsquat'],
+ hinge:['rdl','deadlift','dbrdl','trapbar','backext','cablepull'],
+ hamcurl:['legcurl','seatedcurl','backext'],
+ quad:['legext','legpress','gobletsquat','hacksquat'],
+ calf:['calf','seatedcalf','legpresscalf'],
+ lateral:['lateral','cablelateral','machinelateral'],
+ triceps:['pushdown','ohext','dips','skull'],
+ biceps:['curl','hammer','cablecurl','ezcurl'],
+ single:['bss','lunge','revlunge','stepup'],
+ glute:['hipthrust','machinethrust','glutebridge','cablekick'],
+ core:['kneeraise','captain','cablecrunch','plank','deadbug']
+};
+const GROUP_TH={press_h:'ดันอก',row:'ดึงหลัง (แนวนอน)',press_v:'ดันไหล่',pull_v:'ดึงหลัง (แนวตั้ง)',reardelt:'ไหล่หลัง',squat:'สควอท / ขาหน้า',hinge:'สะโพก / หลังล่าง',hamcurl:'ต้นขาหลัง',quad:'ต้นขาหน้า',calf:'น่อง',lateral:'ไหล่ข้าง',triceps:'หลังแขน',biceps:'หน้าแขน',single:'ขาข้างเดียว',glute:'ก้น',core:'หน้าท้อง'};
+const GROUP_OF={};for(const [g,ids] of Object.entries(SWAPS))for(const id of ids)if(!GROUP_OF[id])GROUP_OF[id]=g;
+const figKey=id=>FIGS[id]?id:(FIGALIAS[id]&&FIGS[FIGALIAS[id]]?FIGALIAS[id]:null);
+function modsFor(code,date=S.date,create){const D=create?day(date):S.days[date];if(!D)return {};if(!D.mods){if(!create)return {};D.mods={}}
+  if(!D.mods[code]){if(!create)return {};D.mods[code]={swap:{},skip:[],add:[],short:false}}return D.mods[code]}
+function planFor(code,date=S.date){const P=PROGRAM[code];if(!P)return [];const m=modsFor(code,date);
+  let list=P.ex.map(e=>({slot:e.id,e:EX[(m.swap||{})[e.id]]||e,orig:(m.swap||{})[e.id]?e:null}));
+  list=list.concat((m.add||[]).map((id,i)=>({slot:'add:'+i,e:EX[id],added:true})).filter(x=>x.e));
+  list=list.filter(x=>!(m.skip||[]).includes(x.slot));if(m.short)list=list.slice(0,3);return list}
+function skippedFor(code,date=S.date){const P=PROGRAM[code];const m=modsFor(code,date);if(!P||!m.skip)return [];
+  return m.skip.map(slot=>{if(slot.startsWith('add:'))return {slot,e:EX[(m.add||[])[+slot.slice(4)]]};return {slot,e:EX[(m.swap||{})[slot]]||EX[slot]}}).filter(x=>x.e)}
+function lastDoneDate(id){let best=null;for(const d of Object.values(S.days)){if((d.sets||[]).some(s=>s.ex===id&&s.done)&&(!best||d.date>best))best=d.date}return best}
 
 /* Thai food database: [name, portion, kcal, protein, carb, fat, aliases, grams-of-portion]. Approximate values (INMUCAL / Thai FCD style) */
 const FOODDB=[
@@ -802,9 +888,9 @@ const DEMO={
   kneeraise:{fig:'kneeraise',c:['ห้อยตัวนิ่ง ไม่เหวี่ยง','ยกเข่าถึงระดับสะโพกหรือสูงกว่า','ม้วนสะโพกเข้าหาตัว ลงช้า']}
 };
 const reduceMotion=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
-function artHTML(id,which){if(!FIGS[id])return '';
-  if(which==='a'||which==='b')return `<div class="art">${figSVG(id,which==='a'?0:1)}</div>`;
-  return `<div class="art" role="img" aria-label="ภาพเคลื่อนไหวท่า ${esc(EX[id].n)}"><div class="fig" data-fig="${id}">${figSVG(id,0)}</div></div>`}
+function artHTML(id,which){const fk=figKey(id);if(!fk)return '';
+  if(which==='a'||which==='b')return `<div class="art">${figSVG(fk,which==='a'?0:1)}</div>`;
+  return `<div class="art" role="img" aria-label="ภาพเคลื่อนไหวท่า ${esc(EX[id].n)}"><div class="fig" data-fig="${fk}">${figSVG(fk,0)}</div></div>`}
 function refHTML(id){const d=DEMO[id];if(!d||!d.ek)return '';
   return `<h3>ภาพอ้างอิง</h3><div class="pair"><div class="art"><img src="ek/${d.ek}-relaxation.svg" alt="ภาพอ้างอิงท่า ${esc(EX[id].n)} 1"></div><div class="art"><img src="ek/${d.ek}-tension.svg" alt="ภาพอ้างอิงท่า ${esc(EX[id].n)} 2"></div></div>`}
 function cycleT(ms){const p=(ms%3000)/3000;const e=x=>.5-.5*Math.cos(Math.PI*x);
@@ -814,7 +900,7 @@ function figLoop(ts){figRAF=requestAnimationFrame(figLoop);if(reduceMotion||docu
   const els=document.querySelectorAll('.fig[data-fig]');if(!els.length)return;const t=cycleT(ts);
   els.forEach(el=>{el.innerHTML=figSVG(el.dataset.fig,t)})}
 if(!reduceMotion)figRAF=requestAnimationFrame(figLoop);
-function openDemo(id){const d=DEMO[id],e=EX[id];if(!d||!e)return;const sh=$('#sheet');
+function openDemo(id){const e=EX[id];const d=DEMO[id]||(e&&e.alt?{c:e.c||[],near:FIGALIAS[id]&&EX[FIGALIAS[id]]?`ภาพเคลื่อนไหวเป็นท่าใกล้เคียง (${EX[FIGALIAS[id]].n})`:''}:null);if(!d||!e)return;const sh=$('#sheet');
   const credit='ภาพเคลื่อนไหว: Iron Log'+(d.ek?` · ภาพอ้างอิง: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>`:'');
   sh.innerHTML=`<div class="in" role="dialog" aria-modal="true" aria-labelledby="demoTtl">
     <div class="spread"><div><h2 id="demoTtl">${esc(e.n)}</h2><p class="small muted">${esc(e.th)} · ${e.sets}×${e.lo}–${e.hi}</p></div><button class="iconbtn" id="demoClose" aria-label="ปิด">×</button></div>
@@ -844,10 +930,11 @@ function meter(label,val,tgt,unit,mode){const pct=tgt?Math.min(100,val/tgt*100):
 function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const ma=maAt(ws,tIdx(S.date));
   const code=sessionFor(S.date);const P=code&&PROGRAM[code];
   let train;
-  if(!P)train=`<p class="muted">วันพัก · เดินเล่นเบาๆ ยืดเหยียด นอนให้พอ 7 ชม.</p>`;
+  if(!P||code==='REST')train=`<p class="muted">วันพัก · เดินเล่นเบาๆ ยืดเหยียด นอนให้พอ 7 ชม.</p>`;
   else if(code==='Z2'){const c=D.cardio;train=`<div class="spread"><span><span class="disc green"></span> Zone 2 cardio</span><span class="num">${c&&c.min?c.min+' นาที':'ยังไม่บันทึก'}</span></div>`}
-  else{const total=P.ex.reduce((s,e)=>s+e.sets,0);const done=(D.sets||[]).filter(s=>s.done&&P.ex.some(e=>e.id===s.ex)).length;
-    train=`<div class="spread"><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="muted small">${P.th}</span></span><span class="num">${done}/${total} เซ็ต</span></div>
+  else{const pl=planFor(code);const total=Math.max(1,pl.reduce((s,x)=>s+x.e.sets,0));const done=(D.sets||[]).filter(s=>s.done&&pl.some(x=>x.e.id===s.ex)).length;
+    const m=modsFor(code);const chg=Object.keys(m.swap||{}).length+(m.skip||[]).length+(m.add||[]).length+(m.short?1:0);
+    train=`<div class="spread"><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="muted small">${P.th}${chg?' · ปรับแล้ว':''}</span></span><span class="num">${done}/${total} เซ็ต</span></div>
     <div class="track"><div class="fill ${done>=total?'good':''}" style="width:${Math.min(100,done/total*100)}%"></div></div>`}
   const left=T.kcal-tot.kcal;
   const hasData=Object.values(S.days).some(d=>(d.meals&&d.meals.length)||(d.sets&&d.sets.length)||d.weight);
@@ -864,17 +951,26 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
     <div class="grid2"><div class="field"><label for="wIn">น้ำหนัก (kg) ตอนเช้า</label><input id="wIn" inputmode="decimal" data-body="weight" value="${D.weight??''}" placeholder="เช่น 82.0"></div>
     <div class="field"><label for="waistIn">รอบเอว (cm) ระดับสะดือ</label><input id="waistIn" inputmode="decimal" data-body="waist" value="${D.waist??''}" placeholder="สัปดาห์ละครั้ง"></div></div>
     <p class="small muted" id="maTxt">${ma?`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`:'ชั่งหลังตื่นนอน เข้าห้องน้ำแล้ว ก่อนกินอะไร'}</p></section>
-  <section class="card"><div class="spread"><h2>เวทวันนี้</h2>${P&&code!=='Z2'?'<button class="linkbtn" data-go="train">เปิดโปรแกรม ›</button>':''}</div>${train}</section>`}
+  <section class="card"><div class="spread"><h2>เวทวันนี้</h2>${P&&code!=='Z2'&&code!=='REST'?'<button class="linkbtn" data-go="train">เปิดโปรแกรม ›</button>':''}</div>${train}</section>`}
 
 function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';const P=PROGRAM[code];
-  const chips=ORDER.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k}</b><span>${PROGRAM[k].wd} ${PROGRAM[k].name}</span></button>`).join('');
+  const chips=CHIPS.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k==='REST'?'พัก':k}</b><span>${PROGRAM[k].wd} ${k==='REST'?'ไม่เล่นวันนี้':PROGRAM[k].name}</span></button>`).join('');
   let body='';
   if(code==='Z2'){body=cardioCard(D,true)}
-  else{body=`<p class="note"><b>${P.name}</b> · ${P.th}<br>อุ่นเครื่อง 5 นาที + เซ็ตเบา 2 เซ็ตก่อนท่าหลัก · ท่าหลักหยุดก่อนหมดแรง 1–2 ครั้ง (RIR 1–2) · ครบเพดาน rep ทุกเซ็ต → เพิ่มน้ำหนักครั้งหน้า</p>`
-    +P.ex.map(e=>exCard(e,D)).join('')+cardioCard(D,false)}
+  else if(code==='REST'){body=`<section class="card"><h2>วันนี้พัก</h2><p class="small muted">ไม่เป็นไร พักให้ร่างกายฟื้นตัว เดินเบาๆ ยืดเหยียด นอนให้พอ · โปรแกรมพรุ่งนี้ยังเป็นตามวันปกติ เลือกโปรแกรมด้านบนได้ถ้าอยากเล่นชดเชย</p></section>`+cardioCard(D,false)}
+  else{const m=modsFor(code);const pl=planFor(code);const sk=skippedFor(code);
+    const nSw=Object.keys(m.swap||{}).length,nSk=(m.skip||[]).length,nAd=(m.add||[]).length,chg=nSw+nSk+nAd+(m.short?1:0);
+    const adj=`<section class="card adj"><div class="spread"><h2>ปรับวันนี้</h2>${chg?`<span class="pill warn">${[nSw?'เปลี่ยน '+nSw:'',nSk?'ข้าม '+nSk:'',nAd?'เพิ่ม '+nAd:'',m.short?'เวลาน้อย':''].filter(Boolean).join(' · ')}</span>`:'<span class="pill">ตามโปรแกรม</span>'}</div>
+      <div class="row"><button class="chipbtn${m.short?' on':''}" data-short="${code}" aria-pressed="${!!m.short}">⏱ เวลาน้อย · 3 ท่าแรก</button><button class="chipbtn" data-addpick="${code}">+ เพิ่มท่า</button>${chg?`<button class="chipbtn" data-resetmods="${code}">↺ กลับเป็นโปรแกรมเดิม</button>`:''}</div>
+      <p class="small muted">เครื่องไม่ว่าง เจ็บ หรือไม่มีอุปกรณ์? กด “เปลี่ยน” ที่การ์ดท่าเพื่อเลือกท่าที่ใช้กล้ามเนื้อเดียวกัน การปรับมีผลเฉพาะวันนี้</p></section>`;
+    body=adj+`<p class="note"><b>${P.name}</b> · ${P.th}<br>อุ่นเครื่อง 5 นาที + เซ็ตเบา 2 เซ็ตก่อนท่าหลัก · ท่าหลักหยุดก่อนหมดแรง 1–2 ครั้ง (RIR 1–2) · ครบเพดาน rep ทุกเซ็ต → เพิ่มน้ำหนักครั้งหน้า</p>`
+    +pl.map(x=>exCard(x.e,D,x,code)).join('')
+    +(sk.length?`<section class="card"><h3>ข้ามวันนี้</h3>${sk.map(x=>`<div class="spread skiprow"><span>${esc(x.e.n)} <span class="small muted">${esc(x.e.th)}</span></span><button class="chipbtn" data-unskip="${x.slot}" data-code="${code}">เอากลับ</button></div>`).join('')}</section>`:'')
+    +(m.short&&P.ex.length>3?`<p class="small muted" style="text-align:center">โหมดเวลาน้อยซ่อนท่าที่เหลือไว้ กดปิด ⏱ เพื่อแสดงทั้งหมด</p>`:'')
+    +cardioCard(D,false)}
   return `${header()}<div class="sessions" role="group" aria-label="เลือกโปรแกรม">${chips}</div>${body}`}
 
-function exCard(e,D){const sg=suggest(e,S.date);const mine=(D.sets||[]).filter(s=>s.ex===e.id);
+function exCard(e,D,slot,code){const sg=suggest(e,S.date);const mine=(D.sets||[]).filter(s=>s.ex===e.id);
   const n=Math.max(e.sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
   const best=mine.filter(s=>s.done&&s.w>0&&s.r>0&&s.r<=12).reduce((m,s)=>Math.max(m,e1rm(s.w,s.r)),0);
   let hint;if(sg.lp){hint=`ครั้งก่อน ${sd(sg.lp.date)}: ${sg.lp.sets.map(s=>`${s.w}×${s.r}`).join(', ')} → วันนี้ <b>${sg.w} kg</b>${sg.up?' <span class="up">▲ เพิ่มน้ำหนัก</span>':''}`}
@@ -887,8 +983,9 @@ function exCard(e,D){const sg=suggest(e,S.date);const mine=(D.sets||[]).filter(s
       <input inputmode="decimal" aria-label="น้ำหนักเซ็ต ${i+1}" id="w-${e.id}-${i}" data-k="w" value="${s.w??''}" placeholder="${phW}">
       <span class="x">×</span><input inputmode="numeric" aria-label="จำนวนครั้งเซ็ต ${i+1}" id="r-${e.id}-${i}" data-k="r" value="${s.r??''}" placeholder="${phR}">
       <button class="chk" data-chk aria-pressed="${!!s.done}" aria-label="เสร็จเซ็ต ${i+1}">✓</button></div>`}).join('');
-  return `<article class="card ex"><header>${FIGS[e.id]?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
-    ${best?`<span class="pill">e1RM ${Math.round(best)}</span>`:''}</div></header>
+  return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
+    ${slot&&slot.orig?`<span class="pill warn">แทน ${esc(slot.orig.n)}</span> `:''}${slot&&slot.added?'<span class="pill warn">เพิ่มวันนี้</span> ':''}${best?`<span class="pill">e1RM ${Math.round(best)}</span>`:''}
+    ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
     <div class="colhead"><span>#</span><span>KG</span><span></span><span>REPS</span><span></span></div>
     <div class="sets">${rows}</div><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button></article>`}
@@ -1088,7 +1185,7 @@ function parseQty(text){let t=String(text||'');let qty=null,grams=null;
     if(m){const v=+(m[1]||m[2]);if(v>0&&v<=20){qty=v;t=t.replace(m[0],' ')}}}
   t=t.replace(/ครึ่ง(ที่|จาน|ชาม|ลูก|ห่อ|ถ้วย|แก้ว)?/g,()=>{qty=qty||0.5;return ' '});
   return {text:t.trim(),qty,grams}}
-function suggest(text,n=6){const q=normQ(parseQty(text).text);if(q.length<1)return [];
+function foodSuggest(text,n=6){const q=normQ(parseQty(text).text);if(q.length<1)return [];
   const out=[];for(const it of [...myList(),...FOOD]){let best=0;
     for(const k of it.keys){let sc=0;if(k===q)sc=100;else if(k.startsWith(q))sc=80-Math.min(20,k.length-q.length);else if(k.includes(q))sc=60-Math.min(20,k.length-q.length);else if(q.length>=4&&q.includes(k))sc=40+Math.min(20,k.length);if(sc>best)best=sc}
     if(best>0)out.push({it,sc:best+(it.mine?15:0)})}
@@ -1109,7 +1206,7 @@ function blurInput(){const a=document.activeElement;if(a&&a.blur)a.blur()}
 function scrollToEdit(){requestAnimationFrame(()=>{const el=document.querySelector('.medit');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})})}
 function updateSugg(){const el=$('#sugg'),inp=$('#aiHint');if(!el||!inp)return;const txt=inp.value.trim();
   if(!txt){el.innerHTML=quickChips();return}
-  const {qty,grams}=parseQty(txt);const list=suggest(txt);const multi=coverMatch(txt);
+  const {qty,grams}=parseQty(txt);const list=foodSuggest(txt);const multi=coverMatch(txt);
   const mult=(it)=>grams&&it.g?grams/it.g:(qty||1);
   let h='';if(multi&&multi.length>1)h+=`<button class="sg multi" data-sgmulti="1"><span class="sn">เพิ่มทั้งหมด: ${multi.map(i=>esc(i.name)).join(' + ')}</span><span class="sk">${multi.reduce((a,i)=>a+i.kcal,0)}</span></button>`;
   h+=list.map((it,i)=>{const k=Math.round(it.kcal*mult(it));return `<button class="sg" data-sg="${i}"><span class="sn">${esc(it.name)}${it.mine?' <i>ของฉัน</i>':''}<small>${grams&&it.g?grams+' g':esc(it.portion)+(qty&&qty!==1?' ×'+qty:'')} · P ${f1(it.p*mult(it))} · C ${f1(it.c*mult(it))} · F ${f1(it.f*mult(it))}</small></span><span class="sk">${k}</span></button>`}).join('');
@@ -1124,7 +1221,7 @@ function quickChips(){const seen=new Set(),rec=[];const ds=Object.keys(S.days).s
 function submitText(){const el=$('#aiHint');const text=(el&&el.value||'').trim();if(!text){el&&el.focus();return}
   const {qty,grams}=parseQty(text);const multi=coverMatch(text);
   if(multi){el.value='';blurInput();addFoods(multi.map(it=>mealFrom(it,multi.length===1?qty:null,multi.length===1?grams:null)));render();scrollToEdit();return}
-  const top=suggest(text,1)[0];
+  const top=foodSuggest(text,1)[0];
   if(top){el.value='';blurInput();addFoods([mealFrom(top,qty,grams)]);render();scrollToEdit();return}
   el.value='';blurInput();
   if(sample&&S.canAI){queueAI(null,text);return}
@@ -1157,6 +1254,12 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.go)go(a.go);
   else if(a.demo)openDemo(a.demo);
   else if(a.sess){S.sess=a.sess;const D=day();const def=WD_SESSION[dow(S.date)]||null;D.session=a.sess===def?null:a.sess;saveDay();render()}
+  else if(a.short){const m=modsFor(a.short,S.date,true);m.short=!m.short;saveDay();render()}
+  else if(a.resetmods){const D=day();if(D.mods)delete D.mods[a.resetmods];saveDay();render()}
+  else if(a.skip){const m=modsFor(a.code,S.date,true);if(!m.skip.includes(a.skip))m.skip.push(a.skip);saveDay();render()}
+  else if(a.unskip){const m=modsFor(a.code,S.date,true);m.skip=m.skip.filter(x=>x!==a.unskip);saveDay();render()}
+  else if(a.swappick)openSwap(a.code,a.swappick);
+  else if(a.addpick)openAddEx(a.addpick);
   else if('chk' in a){const row=t.closest('.set');const ex=EX[row.dataset.ex],i=+row.dataset.i;const D=day();
     let s=D.sets.find(x=>x.ex===ex.id&&x.i===i);if(!s){s={ex:ex.id,i,w:null,r:null,done:false};D.sets.push(s)}
     const wi=row.querySelector('[data-k=w]'),ri=row.querySelector('[data-k=r]');
@@ -1218,11 +1321,30 @@ app.addEventListener('change',e=>{const t=e.target;
 
 /* ---------- rest timer ---------- */
 let restEnd=0,restDur=1,restTick=null;
-function nextUp(exId){const code=S.sess||sessionFor(S.date);const P=PROGRAM[code];if(!P)return null;const D=day();const i=P.ex.findIndex(e=>e.id===exId);if(i<0)return null;
-  for(let k=i;k<P.ex.length;k++){const e=P.ex[k];const mine=D.sets.filter(x=>x.ex===e.id);const n=Math.max(e.sets,mine.reduce((m,x)=>Math.max(m,x.i+1),0));
+function exOption(id,attr,extra=''){const e=EX[id];const last=lastDoneDate(id);const es=e1rmSeries(id);const b=es.length?es[es.length-1].w:0;
+  return `<button class="sg" ${attr}><span class="sn">${esc(e.n)}${extra}<small>${esc(e.th)} · ${e.sets}×${e.lo}–${e.hi}${last?' · ล่าสุด '+sd(last):''}${b?' · e1RM '+Math.round(b):''}</small></span>${figKey(id)?'<span class="mini">'+artHTML(id,'b')+'</span>':''}</button>`}
+function sheetOpen(title,sub,html){const sh=$('#sheet');sh.innerHTML=`<div class="in" role="dialog" aria-modal="true" aria-labelledby="shTtl"><div class="spread"><div><h2 id="shTtl">${title}</h2><p class="small muted">${sub}</p></div><button class="iconbtn" id="demoClose" aria-label="ปิด">×</button></div>${html}</div>`;sh.hidden=false;$('#demoClose').focus()}
+function openSwap(code,slot){const P=PROGRAM[code];const m=modsFor(code);let cur,orig;
+  if(slot.startsWith('add:')){cur=(m.add||[])[+slot.slice(4)];orig=cur}else{orig=slot;cur=(m.swap||{})[slot]||slot}
+  const g=GROUP_OF[orig]||GROUP_OF[cur];const ids=(SWAPS[g]||[]).filter(id=>id!==cur);
+  const back=!slot.startsWith('add:')&&cur!==orig?exOption(orig,`data-swapto="${orig}" data-slot="${slot}" data-code="${code}"`,' <i>ท่าเดิมในโปรแกรม</i>'):'';
+  sheetOpen('เปลี่ยน '+esc(EX[cur].n),`กลุ่ม${GROUP_TH[g]||''} · ใช้กล้ามเนื้อใกล้เคียงกัน · มีผลเฉพาะวันนี้`,
+    `<div class="sugg">${back}${ids.filter(id=>id!==orig||slot.startsWith('add:')).map(id=>exOption(id,`data-swapto="${id}" data-slot="${slot}" data-code="${code}"`)).join('')}</div>
+    <p class="small muted">น้ำหนักแนะนำของแต่ละท่าคิดจากประวัติของท่านั้นเอง ท่าที่ยังไม่เคยทำจะเริ่มแบบครั้งแรก</p>`)}
+function openAddEx(code){const inPlan=new Set(planFor(code).map(x=>x.e.id));
+  const html=Object.entries(SWAPS).map(([g,ids])=>{const opts=ids.filter((id,i,a)=>a.indexOf(id)===i&&!inPlan.has(id)&&GROUP_OF[id]===g);if(!opts.length)return '';
+    return `<h3>${GROUP_TH[g]}</h3><div class="sugg">${opts.map(id=>exOption(id,`data-addex="${id}" data-code="${code}"`)).join('')}</div>`}).join('');
+  sheetOpen('เพิ่มท่าวันนี้','เลือกท่าที่จะเพิ่มต่อท้ายโปรแกรมวันนี้',html)}
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-swapto],[data-addex]');if(!b)return;const a=b.dataset;
+  const m=modsFor(a.code,S.date,true);
+  if(a.swapto){if(a.slot.startsWith('add:'))m.add[+a.slot.slice(4)]=a.swapto;else if(a.swapto===a.slot)delete m.swap[a.slot];else m.swap[a.slot]=a.swapto}
+  else if(a.addex){m.add.push(a.addex)}
+  saveDay();closeDemo();render()});
+function nextUp(exId){const code=S.sess||sessionFor(S.date);const P=PROGRAM[code];if(!P)return null;const D=day();const L=planFor(code).map(x=>x.e);const i=L.findIndex(e=>e.id===exId);if(i<0)return null;
+  for(let k=i;k<L.length;k++){const e=L[k];const mine=D.sets.filter(x=>x.ex===e.id);const n=Math.max(e.sets,mine.reduce((m,x)=>Math.max(m,x.i+1),0));
     for(let j=0;j<n;j++){const s=mine.find(x=>x.i===j);if(!s||!s.done)return {e,set:j+1,same:k===i}}}return null}
 function startRest(sec,name,exId){restEnd=Date.now()+sec*1000;restDur=sec;const r=$('#rest');r.hidden=false;r.classList.remove('done');$('#restLbl').textContent='พัก · '+name;
-  const nx=exId?nextUp(exId):null;$('#restNext').innerHTML=nx&&FIGS[nx.e.id]?`<button type="button" class="nx" data-demo="${nx.e.id}" aria-label="ดูท่า ${esc(nx.e.n)}">${artHTML(nx.e.id)}</button>`:'';
+  const nx=exId?nextUp(exId):null;$('#restNext').innerHTML=nx&&figKey(nx.e.id)?`<button type="button" class="nx" data-demo="${nx.e.id}" aria-label="ดูท่า ${esc(nx.e.n)}">${artHTML(nx.e.id)}</button>`:'';
   $('#restNextTxt').textContent=nx?`ถัดไป: ${nx.e.n} · เซ็ต ${nx.set}${nx.same?'':' (ท่าใหม่)'}`:(exId?'ครบทุกเซ็ตของวันนี้แล้ว':'');clearInterval(restTick);restTick=setInterval(updRest,250);updRest()}
 function updRest(){const left=Math.max(0,(restEnd-Date.now())/1000);const s=Math.ceil(left);$('#restBar').style.width=(left/restDur*100)+'%';
   if(left<=0){clearInterval(restTick);$('#rest').classList.add('done');$('#restTime').textContent='GO';$('#restLbl').textContent='ได้เวลาเซ็ตถัดไป';return}
@@ -1231,7 +1353,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='5 · 10 พ.ย. 2026';
+const APP_VERSION='6 · 2 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
