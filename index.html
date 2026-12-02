@@ -481,6 +481,7 @@ const MORE=[
  ['suitcase','Suitcase Carry','เดินถือเคตเทิลเบลข้างเดียว (เมตร/ข้าง)',3,20,40,2,60,0,null,['ลำตัวไม่เอียง','ไหล่ระดับเดียวกัน'],'kb','core']
 ];
 MORE.forEach(([id,n,th,sets,lo,hi,inc,rest,bar,fig,c,eq,g])=>{EX[id]={id,n,th,sets,lo,hi,inc,rest,bar,alt:true,c};if(fig)FIGALIAS[id]=fig;EQ[id]=eq;if(!SWAPS[g].includes(id))SWAPS[g].push(id)});
+Object.assign(FIGALIAS,{chinup:'pullup',machinedip:'dips',pecdeck:'cablefly',lowfly:'cablefly',ezfrench:'ohext',frogpump:'glutebridge',machinecurl:'preacherez',machinecrunch:'cablecrunch'});
 const GROUP_OF={};for(const [g,ids] of Object.entries(SWAPS))for(const id of ids)if(!GROUP_OF[id])GROUP_OF[id]=g;
 const figKey=id=>FIGS[id]?id:(FIGALIAS[id]&&FIGS[FIGALIAS[id]]?FIGALIAS[id]:null);
 function modsFor(code,date=S.date,create){const D=create?day(date):S.days[date];if(!D)return {};if(!D.mods){if(!create)return {};D.mods={}}
@@ -931,6 +932,35 @@ const FIG_SCENE={
   legext:'<line x1="88" y1="212" x2="76" y2="118" stroke-width="10"/><rect x="70" y="206" width="98" height="12" rx="3"/><line x1="100" y1="218" x2="100" y2="265"/><circle cx="166" cy="206" r="5"/>',
   pullup:'<line x1="40" y1="22" x2="220" y2="22" stroke-width="5"/><line x1="44" y1="22" x2="44" y2="275"/><line x1="216" y1="22" x2="216" y2="275"/>'
 };
+/* more animated figures */
+Object.assign(FIG_SCENE,{
+  pullbar:'<line x1="40" y1="60" x2="228" y2="60" stroke-width="5"/><line x1="44" y1="60" x2="44" y2="265"/><line x1="224" y1="60" x2="224" y2="265"/>',
+  dipbars:'<rect x="96" y="138" width="86" height="8" rx="3"/><line x1="104" y1="146" x2="104" y2="265"/><line x1="174" y1="146" x2="174" y2="265"/>',
+  towers:'<rect x="0" y="8" width="16" height="257"/><rect x="252" y="8" width="16" height="257"/><circle cx="20" cy="30" r="6"/><circle cx="248" cy="30" r="6"/>',
+  cableleft:'<rect x="0" y="0" width="22" height="265"/><circle cx="26" cy="18" r="6"/>',
+  cablehighR:'<rect x="238" y="0" width="26" height="265"/><circle cx="234" cy="22" r="7"/>',
+  preacher:'<line x1="128" y1="150" x2="182" y2="204" stroke-width="10"/><line x1="170" y1="196" x2="170" y2="265"/><rect x="74" y="206" width="56" height="10" rx="3"/><line x1="100" y1="216" x2="100" y2="265"/>',
+  backext:'<line x1="122" y1="186" x2="160" y2="150" stroke-width="12"/><line x1="66" y1="246" x2="146" y2="172"/><circle cx="62" cy="240" r="8"/><line x1="70" y1="250" x2="70" y2="265"/><line x1="146" y1="176" x2="152" y2="265"/>',
+  box:'<rect x="150" y="241" width="84" height="24" rx="3"/>'
+});
+Object.assign(FIGS,{
+  pushup:{eP:'up',A:{ank:[30,254],hip:[131,211],tor:-22.8,hand:[202,258],ft:40},B:{ank:[30,254],hip:[139,239],tor:-8,hand:[202,258],ft:40}},
+  pullup:{scene:'pullbar',kP:'fwd',eP:'down',A:{hip:[126,206],ank:[98,248],tor:-88,hand:[130,60],ft:60},B:{hip:[124,142],ank:[96,186],tor:-86,hand:[130,60],ft:60}},
+  dips:{scene:'dipbars',kP:'fwd',eP:'back',A:{hip:[134,142],ank:[106,222],tor:-84,hand:[142,138],ft:60},B:{hip:[126,188],ank:[98,256],tor:-74,hand:[142,138],ft:60}},
+  cablefly:{front:true,scene:'towers',eq:[{t:'cables2'}],A:{hip:[134,150],ank:[150,256],fank:[118,256],tor:-90,hand:[222,96],fhand:[46,96]},B:{hip:[134,150],ank:[150,256],fank:[118,256],tor:-90,hand:[142,120],fhand:[126,120]}},
+  dbfly:{scene:'flatbench',eq:[{t:'db'}],kP:'up',eP:'down',A:{hip:[150,176],ank:[196,256],tor:180,hand:[78,218]},B:{hip:[150,176],ank:[196,256],tor:180,hand:[78,104]}},
+  skull:{scene:'flatbench',eq:[{t:'plate',at:'nH',r:11}],kP:'up',eP:'up',A:{hip:[150,176],ank:[196,256],tor:180,hand:[80,102]},B:{hip:[150,176],ank:[196,256],tor:180,hand:[46,150]}},
+  ohext:{scene:'cableleft',eq:[{t:'cable',to:[26,18]},{t:'rope',at:'nH'}],eP:'up',A:{ank:[128,256],hip:[116,150],tor:-74,hd:-80,hand:[112,62]},B:{ank:[128,256],hip:[116,150],tor:-74,hd:-80,hand:[196,30]}},
+  preacherez:{scene:'preacher',eq:[{t:'plate',at:'nH',r:9}],kP:'fwd',eP:'down',A:{hip:[100,204],ank:[150,256],tor:-74,hand:[172,184]},B:{hip:[100,204],ank:[150,256],tor:-74,hand:[146,120]}},
+  straightarm:{scene:'cablehighR',eq:[{t:'cable',to:[234,22]},{t:'knob',at:'nH'}],eP:'up',A:{ank:[110,256],hip:[104,150],tor:-66,hand:[186,52]},B:{ank:[110,256],hip:[104,150],tor:-66,hand:[150,170]}},
+  glutebridge:{kP:'up',eP:'down',A:{hip:[134,250],ank:[196,256],tor:181,hd:180,hand:[100,256]},B:{hip:[150,196],ank:[196,256],tor:152,hd:170,hand:[104,256]}},
+  backext:{scene:'backext',kP:'down',A:{ank:[70,236],hip:[146,160],tor:52,hd:58,handRel:[12,16],ft:-40},B:{ank:[70,236],hip:[146,160],tor:-42,hd:-38,handRel:[12,16],ft:-40}},
+  kbswing:{eq:[{t:'plate',at:'nH',r:13}],eP:'down',A:{ank:[126,256],hip:[94,164],tor:-28,hd:-10,hand:[136,206]},B:{ank:[126,256],hip:[124,148],tor:-92,hand:[196,82]}},
+  cablecrunch:{scene:'cablehighR',eq:[{t:'cable',to:[234,22]},{t:'rope',at:'nH'}],kP:'down',eP:'down',A:{hip:[124,182],ank:[66,258],tor:-82,handRel:[14,-14],ft:180},B:{hip:[118,188],ank:[66,258],tor:-18,hd:20,handRel:[14,-14],ft:180}},
+  plank:{eP:'down',A:{ank:[30,254],hip:[138,235],tor:-9.9,hand:[228,258],ft:40},B:{ank:[30,254],hip:[138,231],tor:-10.8,hand:[228,258],ft:40}},
+  stepup:{scene:'box',eq:[{t:'db'}],kP:'fwd',fkP:'fwd',A:{ank:[186,233],fank:[112,256],hip:[136,170],tor:-86,handRel:[4,74],fft:0},B:{ank:[186,233],fank:[158,214],hip:[182,127],tor:-88,handRel:[4,74],fft:40}},
+  abwheel:{eq:[{t:'plate',at:'nH',r:12}],kP:'down',eP:'down',A:{hip:[100,198],ank:[42,258],tor:-56,hand:[150,246],ft:180},B:{hip:[118,226],ank:[42,258],tor:-12,hd:-6,hand:[244,246],ft:180}}
+});
 function figSVG(key,t){const F=FIGS[key];const {P,L,s}=figPose(F,t);const INK='#111',PAP='#fff';const o=[];
   const f=n=>n.toFixed(1);
   const lim=(a,b)=>`<line x1="${f(P[a][0])}" y1="${f(P[a][1])}" x2="${f(P[b][0])}" y2="${f(P[b][1])}" stroke-width="WW"/>`;
@@ -941,7 +971,8 @@ function figSVG(key,t){const F=FIGS[key];const {P,L,s}=figPose(F,t);const INK='#
   const eq=F.eq||[];const has=t=>eq.find(e=>e.t===t);
   if(key!=='kneeraise')o.push(`<line x1="6" y1="265" x2="262" y2="265" stroke="${INK}" stroke-width="2"/>`);
   if(F.scene)o.push(`<g fill="${PAP}" stroke="${INK}" stroke-width="2.5">${FIG_SCENE[F.scene]}</g>`);
-  for(const e of eq){if(e.t==='cable'){const h=mid('nH','fH');o.push(`<line x1="${f(h[0])}" y1="${f(h[1])}" x2="${e.to[0]}" y2="${e.to[1]}" stroke="${INK}" stroke-width="2"/>`)}
+  for(const e of eq){if(e.t==='cables2'){o.push(`<line x1="${f(P.nH[0])}" y1="${f(P.nH[1])}" x2="248" y2="30" stroke="${INK}" stroke-width="2"/><line x1="${f(P.fH[0])}" y1="${f(P.fH[1])}" x2="20" y2="30" stroke="${INK}" stroke-width="2"/>`)}
+    if(e.t==='cable'){const h=mid('nH','fH');o.push(`<line x1="${f(h[0])}" y1="${f(h[1])}" x2="${e.to[0]}" y2="${e.to[1]}" stroke="${INK}" stroke-width="2"/>`)}
     if(e.t==='roll'){o.push(`<line x1="${e.pivot[0]}" y1="${e.pivot[1]}" x2="${f(P.roll[0])}" y2="${f(P.roll[1])}" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`)}}
   const torsoW=F.front?46:36,waistW=F.front?38:30;
   const armF=group([['fsh','fE',13],['fE','fH',10]]),armN=group([['sh','nE',13],['nE','nH',10]]);
@@ -1499,7 +1530,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='8 · 2 ธ.ค. 2026';
+const APP_VERSION='9 · 2 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
