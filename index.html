@@ -159,6 +159,9 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .ok{color:var(--good);font-size:14px}
 .welcome{border-color:var(--accent);background:var(--accent-soft)}
 .adj .row{gap:6px}
+.crow{display:grid;grid-template-columns:1fr 1fr 1fr 34px;gap:6px;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+.crow .ctype{grid-column:1/-1}.crow .cnote{grid-column:1/-1;margin-top:-2px}
+.crow input{text-align:center;font-family:var(--display);font-size:18px;font-weight:600}
 .exact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .exact .chipbtn{padding:3px 10px;font-size:12px}
 .skiprow{padding:6px 0;border-top:1px solid var(--line);align-items:center}
@@ -931,7 +934,7 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
   const code=sessionFor(S.date);const P=code&&PROGRAM[code];
   let train;
   if(!P||code==='REST')train=`<p class="muted">วันพัก · เดินเล่นเบาๆ ยืดเหยียด นอนให้พอ 7 ชม.</p>`;
-  else if(code==='Z2'){const c=D.cardio;train=`<div class="spread"><span><span class="disc green"></span> Zone 2 cardio</span><span class="num">${c&&c.min?c.min+' นาที':'ยังไม่บันทึก'}</span></div>`}
+  else if(code==='Z2'){const c=cardioDay(S.date);train=`<div class="spread"><span><span class="disc green"></span> Zone 2 cardio</span><span class="num">${c.min?c.min+' นาที':'ยังไม่บันทึก'}</span></div>`}
   else{const pl=planFor(code);const total=Math.max(1,pl.reduce((s,x)=>s+x.e.sets,0));const done=(D.sets||[]).filter(s=>s.done&&pl.some(x=>x.e.id===s.ex)).length;
     const m=modsFor(code);const chg=Object.keys(m.swap||{}).length+(m.skip||[]).length+(m.add||[]).length+(m.short?1:0);
     train=`<div class="spread"><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="muted small">${P.th}${chg?' · ปรับแล้ว':''}</span></span><span class="num">${done}/${total} เซ็ต</span></div>
@@ -947,6 +950,10 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
     <div class="big" id="kcalBig">${Math.round(tot.kcal)}<small>/ ${T.kcal} kcal</small></div>
     ${meter('Protein',tot.p,T.protein,'g','protein')}${meter('Carb',tot.c,T.carb,'g')}${meter('Fat',tot.f,T.fat,'g')}
     <button class="btn ghost" data-go="food">+ บันทึกอาหาร / ถ่ายรูป</button></section>
+  ${(()=>{const c=cardioDay(S.date),w=cardioWeek(weekStart(S.date));return `<section class="card"><div class="spread"><h2>Cardio</h2><button class="linkbtn" data-go="train">+ บันทึก ›</button></div>
+    <div class="spread"><span>วันนี้ <b class="num">${c.min}</b> นาที${c.kcal?` · เผา ~<b class="num">${c.kcal}</b> kcal`:''}</span><span class="small muted">สัปดาห์นี้ ${w.min}/150 นาที</span></div>
+    <div class="track"><div class="fill ${w.min>=150?'good':''}" style="width:${Math.min(100,w.min/150*100)}%"></div></div>
+    <p class="small muted">kcal จาก cardio ไม่บวกเข้าเป้าอาหาร (โหมด A) · ระบบ TDEE จริงจะนับผลให้จากน้ำหนักที่ลด</p></section>`})()}
   <section class="card"><h2>ร่างกาย</h2>
     <div class="grid2"><div class="field"><label for="wIn">น้ำหนัก (kg) ตอนเช้า</label><input id="wIn" inputmode="decimal" data-body="weight" value="${D.weight??''}" placeholder="เช่น 82.0"></div>
     <div class="field"><label for="waistIn">รอบเอว (cm) ระดับสะดือ</label><input id="waistIn" inputmode="decimal" data-body="waist" value="${D.waist??''}" placeholder="สัปดาห์ละครั้ง"></div></div>
@@ -990,11 +997,30 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const mine=(D.sets||[]
     <div class="colhead"><span>#</span><span>KG</span><span></span><span>REPS</span><span></span></div>
     <div class="sets">${rows}</div><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button></article>`}
 
-function cardioCard(D,main){const c=D.cardio||{};const hrmax=Math.round(208-0.7*S.profile.age);
-  return `<section class="card"><div class="spread"><h2>${main?'Zone 2 Cardio':'Cardio (ถ้ามี)'}</h2><span class="disc green"></span></div>
+const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],incline:['เดินชันลู่วิ่ง',5.3],hiit:['HIIT',8],run:['วิ่ง ~8 km/h',8.3],bike:['ปั่นจักรยาน ปานกลาง',6.8],elliptical:['เครื่องเดินวงรี',5],swim:['ว่ายน้ำ',6],other:['อื่นๆ',5]};
+function cardioEntries(D){if(!D)return [];if(Array.isArray(D.cardioLog))return D.cardioLog;
+  const c=D.cardio;return c&&c.min?[{id:'legacy',type:'z2',min:c.min,hr:c.hr??null,kcal:null}]:[]}
+function ensureCardioLog(D){if(!Array.isArray(D.cardioLog)){D.cardioLog=cardioEntries(D).map(x=>({...x,id:x.id==='legacy'?uid():x.id}));D.cardio=null}return D.cardioLog}
+function weightOn(date){const ws=weights();const t=tIdx(date);const before=ws.filter(q=>q.t<=t);return before.length?(maAt(ws,before[before.length-1].t)||before[before.length-1].w):latestWeight()}
+function cardioEst(x,date){const met=(CARDIO_TYPES[x.type]||CARDIO_TYPES.other)[1];return x.min?Math.round(met*3.5*weightOn(date)/200*x.min):0}
+function cardioKcal(x,date){return x.kcal!=null&&x.kcal>0?x.kcal:cardioEst(x,date)}
+function cardioDay(date){const D=S.days[date];const L=cardioEntries(D);return {min:L.reduce((a,x)=>a+(+x.min||0),0),kcal:L.reduce((a,x)=>a+cardioKcal(x,date),0),n:L.length}}
+function weekStart(date){return tIdx(date)-((dow(date)+6)%7)}
+function cardioWeek(startIdx){let min=0,kcal=0,hiit=0;for(let i=0;i<7;i++){const d=fromIdx(startIdx+i);const c=cardioDay(d);min+=c.min;kcal+=c.kcal;
+  for(const x of cardioEntries(S.days[d]))if(x.type==='hiit')hiit+=(+x.min||0)}return {min,kcal,hiit}}
+function cardioCard(D,main){const L=cardioEntries(D);const hrmax=Math.round(208-0.7*S.profile.age);const c=cardioDay(D.date);
+  const rows=L.map(x=>{const est=cardioEst(x,D.date);return `<div class="crow" data-cid="${x.id}">
+    <div class="field ctype"><label for="ct-${x.id}">ประเภท</label><select id="ct-${x.id}" data-cf="type">${Object.entries(CARDIO_TYPES).map(([k,[n,m]])=>`<option value="${k}" ${x.type===k?'selected':''}>${n} · MET ${m}</option>`).join('')}</select></div>
+    <div class="field"><label for="cm-${x.id}">นาที</label><input id="cm-${x.id}" inputmode="numeric" data-cf="min" value="${x.min??''}" placeholder="45"></div>
+    <div class="field"><label for="ch-${x.id}">HR เฉลี่ย</label><input id="ch-${x.id}" inputmode="numeric" data-cf="hr" value="${x.hr??''}" placeholder="bpm"></div>
+    <div class="field"><label for="ck-${x.id}">kcal</label><input id="ck-${x.id}" inputmode="numeric" data-cf="kcal" value="${x.kcal??''}" placeholder="${est||'ประมาณ'}"></div>
+    <button class="del" data-cdel="${x.id}" aria-label="ลบรายการ cardio">×</button>
+    <p class="small muted cnote" id="cn-${x.id}">${x.kcal?'kcal จากนาฬิกา/เครื่อง':est?`แอปประมาณ ~${est} kcal (กรอกเองเพื่อแทนค่า)`:'ใส่นาทีเพื่อประมาณ kcal'}</p></div>`}).join('');
+  return `<section class="card"><div class="spread"><h2>${main?'Zone 2 Cardio':'Cardio / HIIT'}</h2>${c.n?`<span class="pill good" id="cTot">${c.min} นาที · ~${c.kcal} kcal</span>`:'<span class="disc green"></span>'}</div>
   ${main?`<p class="note">Zone 2 ≈ <b>${Math.round(hrmax*.6)}–${Math.round(hrmax*.7)} bpm</b> (60–70% HRmax, Tanaka: 208 − 0.7×อายุ = ${hrmax}) · เดินเร็วจนพูดเป็นประโยคได้แต่ร้องเพลงไม่ได้</p>`:''}
-  <div class="grid2"><div class="field"><label for="cMin">นาที</label><input id="cMin" inputmode="numeric" data-cardio="min" value="${c.min??''}" placeholder="45"></div>
-  <div class="field"><label for="cHr">HR เฉลี่ย (bpm)</label><input id="cHr" inputmode="numeric" data-cardio="hr" value="${c.hr??''}" placeholder="ไม่บังคับ"></div></div></section>`}
+  ${rows||'<p class="small muted">ยังไม่มีรายการวันนี้</p>'}
+  <div class="row"><button class="chipbtn" data-cadd="z2">+ เดิน Zone 2</button><button class="chipbtn" data-cadd="hiit">+ HIIT</button><button class="chipbtn" data-cadd="other">+ อื่นๆ</button></div>
+  <p class="small muted">kcal = MET × 3.5 × น้ำหนัก ÷ 200 × นาที · โหมด A: ไม่บวกเข้าเป้าอาหาร (ตัวคูณกิจกรรมรวม cardio ไว้แล้ว)</p></section>`}
 
 function viewFood(){const D=day(),T=targets(),tot=totals(D);
   const mine=jobs.filter(j=>j.date===S.date);
@@ -1046,11 +1072,11 @@ function lineChart({series,target,xMin,xMax,unit,h=170}){
       g+=`<path class="area" d="${d}L${x(last[0]).toFixed(1)},${H-B}L${x(s.pts[0][0]).toFixed(1)},${H-B}Z"/><path class="main" d="${d}"/><circle class="end" cx="${x(last[0])}" cy="${y(last[1])}" r="4.5"/><text class="endlbl" x="${Math.min(W-2,x(last[0])+6)}" y="${y(last[1])-8}" text-anchor="end">${f1(last[1])}${unit||''}</text>`}}
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`}
 
-function barChart(rows,target){const W=340,H=150,L=36,R=34,T=10,B=22;const mx=Math.max(target*1.25,...rows.map(r=>r.v));
+function barChart(rows,target,opt={}){const W=340,H=150,L=36,R=34,T=10,B=22;const mx=Math.max(target*1.25,...rows.map(r=>r.v));
   const y=v=>T+(1-v/mx)*(H-T-B);const bw=(W-L-R)/rows.length;let g='';
   [0,Math.round(mx/2/100)*100,Math.round(mx/100)*100].forEach(v=>{if(v<=mx)g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v}</text>`});
-  rows.forEach((r,i)=>{const cx=L+i*bw;if(r.v>0){const cls=r.v>target*1.1?'b-over':r.v<target*.7?'b-under':'b-ok';g+=`<rect class="${cls}" x="${(cx+bw*.18).toFixed(1)}" y="${y(r.v).toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${(H-B-y(r.v)).toFixed(1)}" rx="2"/>`}
-    if(i%3===0||i===rows.length-1)g+=`<text x="${(cx+bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle">${sd(r.d)}</text>`});
+  rows.forEach((r,i)=>{const cx=L+i*bw;if(r.v>0){const cls=opt.higherBetter?(r.v>=target?'b-ok':'b-under'):r.v>target*1.1?'b-over':r.v<target*.7?'b-under':'b-ok';g+=`<rect class="${cls}" x="${(cx+bw*.18).toFixed(1)}" y="${y(r.v).toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${(H-B-y(r.v)).toFixed(1)}" rx="2"/>`}
+    if(i%(opt.every||3)===0||i===rows.length-1)g+=`<text x="${(cx+bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle">${sd(r.d)}</text>`});
   g+=`<line class="tgt" x1="${L}" x2="${W-R}" y1="${y(target)}" y2="${y(target)}"/><text class="tgtlbl" x="${W-R+4}" y="${y(target)+3}">เป้า</text>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`}
 
@@ -1090,6 +1116,13 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
   <section class="card"><div class="spread"><h2>รอบเอว</h2><span class="small muted">cm</span></div>${waistChart}</section>
   <section class="card"><div class="spread"><h2>พลังงาน 14 วัน</h2><span class="small muted">kcal/วัน</span></div>${kChart}
     <p class="small muted">น้ำเงิน = ใกล้เป้า · แดง = เกิน 10% · เทา = ต่ำกว่า 70% (อาจบันทึกไม่ครบ)</p></section>
+  ${(()=>{const ws0=weekStart(today());const wk=Array.from({length:8},(_,i)=>{const st=ws0-7*(7-i);return {d:fromIdx(st),...cardioWeek(st)}});const cur=wk[7];
+    const any=wk.some(x=>x.min>0);
+    return `<section class="card"><div class="spread"><h2>Cardio รายสัปดาห์</h2><span class="small muted">นาที/สัปดาห์</span></div>
+    <div class="kpis"><div class="kpi"><span class="eyebrow">สัปดาห์นี้</span><span class="v">${cur.min}<small>/150 นาที</small></span><span class="pill ${cur.min>=150?'good':''}">${cur.min>=150?'ถึงเป้า WHO':'เหลือ '+(150-cur.min)+' นาที'}</span></div>
+    <div class="kpi"><span class="eyebrow">เผาสัปดาห์นี้</span><span class="v">~${cur.kcal}<small>kcal</small></span><span class="small muted">${cur.hiit?`HIIT ${cur.hiit} นาที`:'ค่าประมาณ'}</span></div></div>
+    ${any?barChart(wk.map(x=>({d:x.d,v:x.min})),150,{higherBetter:true,every:2}):'<div class="empty">บันทึก cardio ในหน้า TRAIN เพื่อดูแนวโน้ม</div>'}
+    <p class="small muted">เป้า 150 นาที/สัปดาห์ (WHO) · HIIT 1 นาที ≈ ระดับหนัก 2 นาที · kcal ไม่บวกเข้าเป้าอาหาร (โหมด A)</p></section>`})()}
   <section class="card"><h2>ตั้งค่าเป้าหมาย</h2>
     <div class="grid2">
       <div class="field"><label for="pAge">อายุ</label><input id="pAge" inputmode="numeric" data-prof="age" value="${p.age}"></div>
@@ -1254,6 +1287,9 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.go)go(a.go);
   else if(a.demo)openDemo(a.demo);
   else if(a.sess){S.sess=a.sess;const D=day();const def=WD_SESSION[dow(S.date)]||null;D.session=a.sess===def?null:a.sess;saveDay();render()}
+  else if(a.cadd){const D=day();const L=ensureCardioLog(D);L.push({id:uid(),type:a.cadd,min:a.cadd==='hiit'?20:a.cadd==='z2'?45:null,hr:null,kcal:null});saveDay();render();
+    requestAnimationFrame(()=>{const el=document.querySelector(`[data-cid="${L[L.length-1].id}"] [data-cf=min]`);if(el)el.scrollIntoView({block:'center'})})}
+  else if(a.cdel){const D=day();D.cardioLog=ensureCardioLog(D).filter(x=>x.id!==a.cdel);saveDay();render()}
   else if(a.short){const m=modsFor(a.short,S.date,true);m.short=!m.short;saveDay();render()}
   else if(a.resetmods){const D=day();if(D.mods)delete D.mods[a.resetmods];saveDay();render()}
   else if(a.skip){const m=modsFor(a.code,S.date,true);if(!m.skip.includes(a.skip))m.skip.push(a.skip);saveDay();render()}
@@ -1299,7 +1335,9 @@ app.addEventListener('input',e=>{const t=e.target;const D=day();
   if(t.dataset.body){D[t.dataset.body]=num(t.value);saveDay();const ws=weights();const ma=maAt(ws,tIdx(S.date));const m=$('#maTxt');if(m&&ma)m.innerHTML=`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`}
   else if(t.dataset.k&&t.closest('.set')){const row=t.closest('.set');const ex=row.dataset.ex,i=+row.dataset.i;let s=D.sets.find(x=>x.ex===ex&&x.i===i);
     if(!s){s={ex,i,w:null,r:null,done:false};D.sets.push(s)}s[t.dataset.k]=num(t.value);saveDay()}
-  else if(t.dataset.cardio){D.cardio={...(D.cardio||{}),[t.dataset.cardio]:num(t.value)};saveDay()}
+  else if(t.dataset.cf&&t.dataset.cf!=='type'){const row=t.closest('[data-cid]');const L=ensureCardioLog(D);const x=L.find(q=>q.id===row.dataset.cid);if(x){x[t.dataset.cf]=num(t.value);saveDay();
+    const est=cardioEst(x,D.date);const kc=document.getElementById('ck-'+x.id);if(kc)kc.placeholder=est||'ประมาณ';const cn=document.getElementById('cn-'+x.id);if(cn)cn.textContent=x.kcal?'kcal จากนาฬิกา/เครื่อง':est?`แอปประมาณ ~${est} kcal (กรอกเองเพื่อแทนค่า)`:'ใส่นาทีเพื่อประมาณ kcal';
+    const c=cardioDay(D.date);const tt=document.getElementById('cTot');if(tt)tt.textContent=`${c.min} นาที · ~${c.kcal} kcal`}}
   else if(t.id==='aiHint')updateSugg();
   else if(t.dataset.me&&t.dataset.me!=='slot'){const m=D.meals.find(x=>x.id===t.dataset.mid);if(m){const k=t.dataset.me;ensureBase(m);
     if(k==='name'){m.name=t.value;m.edited=true}
@@ -1309,6 +1347,7 @@ app.addEventListener('input',e=>{const t=e.target;const D=day();
 });
 app.addEventListener('change',e=>{const t=e.target;
   if(t.id==='slot'){S.slot=t.value;const b=$('#aiAdd');if(b)b.textContent='บันทึกเข้า'+SLOTS[S.slot]}
+  else if(t.dataset.cf==='type'){const D=day();const row=t.closest('[data-cid]');const x=ensureCardioLog(D).find(q=>q.id===row.dataset.cid);if(x){x.type=t.value;saveDay();render()}}
   else if(t.id==='e1sel'){S.e1rmEx=t.value;render()}
   else if(t.id==='photo'){const f=t.files&&t.files[0];if(f&&sample){const h=$('#aiHint');const hint=(h&&h.value||'').trim();if(h)h.value='';t.value='';queueAI(f,hint)}}
   else if(t.dataset.me==='slot'){const m=day().meals.find(x=>x.id===t.dataset.mid);if(m){m.slot=t.value;saveDay();render()}}
@@ -1353,7 +1392,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='6 · 2 ธ.ค. 2026';
+const APP_VERSION='7 · 2 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
