@@ -178,6 +178,8 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .body .mu.sel>*{stroke:var(--ink);stroke-width:2}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.lg.ok{background:var(--good)}.lg.mid{background:var(--warn)}.lg.low{background:var(--bad)}.lg.idle{background:var(--line)}
 .mus .row{gap:10px}
+.weekgrid{display:grid;grid-template-columns:44px 1fr;gap:6px 10px;align-items:center}.weekgrid label{font-weight:600}
+.unitbtn{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:6px;font-size:11px;font-weight:600;padding:1px 4px;cursor:pointer;letter-spacing:.04em}
 .wlist{display:flex;flex-direction:column}
 .wrow{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:start;font-size:14px}
 .wrow .wd{font-weight:600;font-size:13px}
@@ -336,7 +338,7 @@ const WD_SESSION={1:'UA',2:'LA',3:'UB',4:'LB',5:'Z2'};
 const EX={};ORDER.forEach(k=>PROGRAM[k].ex.forEach(e=>EX[e.id]=e));
 const MAIN_LIFTS=['bench','squat','deadlift','ohp','row','rdl','hipthrust'];
 PROGRAM.REST={name:'พัก',th:'วันนี้ไม่เล่นเวท',plate:'white',wd:'',ex:[]};
-const CHIPS=[...ORDER,'REST'];
+const CHIPS=[...ORDER,'SPORT','REST'];
 /* alternative exercises: id, name, Thai, sets, lo, hi, inc, rest, bar, figure-alias, cues */
 const ALT=[
  ['dbbench','DB Bench Press','ดันอกดัมเบลม้านั่งราบ (น้ำหนัก/ข้าง)',3,8,12,2,90,0,'bench',['ดัมเบลลงข้างอก ศอก ~45°','ดันขึ้นเข้าหากันเล็กน้อย']],
@@ -843,11 +845,25 @@ const SLOT_ORDER=['b','l','s','d'];
 const defaultSlot=()=>{const h=new Date().getHours();return h<10?'b':h<15?'l':h<17?'s':'d'};
 
 /* ---------- state ---------- */
-const DEF_PROFILE={age:47,height:170,activity:1.55,deficit:500,ppk:1.8,fpk:0.75,goalWeight:75,kcalOverride:null,noWhey:1,plantFirst:1};
+const DEF_PROFILE={age:47,height:170,activity:1.55,deficit:500,ppk:1.8,fpk:0.75,goalWeight:75,kcalOverride:null,noWhey:1,plantFirst:1,unit:'kg',exUnit:{},week:{1:'lift',2:'lift',3:'lift',4:'lift',5:'Z2',6:'REST',0:'REST'},adaptive:1};
 const S={days:{},profile:{...DEF_PROFILE},view:'today',date:today(),mode:'local',readonly:false,
   sess:null,canAI:false,canImg:false,aiErr:'',aiMsg:'',editMeal:null,slot:defaultSlot(),e1rmEx:null};
 function day(d=S.date){return S.days[d]||(S.days[d]={kind:'day',date:d,weight:null,waist:null,meals:[],sets:[],cardio:null,session:null})}
-function sessionFor(d){const D=S.days[d];return (D&&D.session)||WD_SESSION[dow(d)]||null}
+const LIFT_ROT=['UA','LA','UB','LB'];
+PROGRAM.SPORT={name:'กีฬา / คาร์ดิโอ',th:'เล่นกีฬาหรือคาร์ดิโอแทนเวท',plate:'yellow',wd:'',ex:[]};
+const weekType=d=>{const w=S.profile.week||DEF_PROFILE.week;return w[dow(d)]??DEF_PROFILE.week[dow(d)]};
+function doneSession(D){if(!D)return null;if(D.doneSession)return D.doneSession;const done=(D.sets||[]).filter(x=>x.done);if(!done.length)return null;
+  if(LIFT_ROT.includes(D.session))return D.session;const ids=new Set(done.map(x=>x.ex));let best=null,bn=0;
+  for(const c of LIFT_ROT){const n=PROGRAM[c].ex.filter(e=>ids.has(e.id)).length;if(n>bn){bn=n;best=c}}return best}
+function lastLiftBefore(d){const t=tIdx(d);for(let i=t-1;i>=t-28;i--){const c=doneSession(S.days[fromIdx(i)]);if(c)return c}return null}
+const nextLift=c=>LIFT_ROT[(LIFT_ROT.indexOf(c)+1)%4]||'UA';
+function scheduledFor(d){const ty=weekType(d);if(ty!=='lift')return ty;
+  if(!S.profile.adaptive){let k=0;for(let i=1;i<=7;i++){const di=i%7;if((S.profile.week||{})[di]==='lift'){if(di===dow(d))break;k++}}return LIFT_ROT[k%4]}
+  const t0=tIdx(today()),td=tIdx(d);let last=lastLiftBefore(td<=t0?d:today());
+  for(let i=t0;i<td;i++){const x=fromIdx(i);const D=S.days[x];let c=doneSession(D);
+    if(!c){if(D&&D.session)c=LIFT_ROT.includes(D.session)?D.session:null;else if(weekType(x)==='lift')c=nextLift(last)}if(c)last=c}
+  return nextLift(last)}
+function sessionFor(d){const D=S.days[d];if(D&&D.session)return D.session;const ds=doneSession(D);if(ds)return ds;return scheduledFor(d)}
 
 /* ---------- storage: localStorage cache + db (owner-only) ---------- */
 const LS='ironlog.v1';
@@ -909,13 +925,22 @@ function adaptive(){const ws=weights();if(!ws.length)return{need:'บันท�
   const sl=slope(wpts);const mean=intake.reduce((a,b)=>a+b,0)/intake.length;return{tdee:r10(mean-sl*7700),mean:Math.round(mean),slope:sl,n:intake.length}}
 const e1rm=(w,r)=>w*(1+r/30);
 function e1rmSeries(id){const out=[];for(const d of Object.values(S.days)){const ss=(d.sets||[]).filter(s=>s.ex===id&&s.done&&s.w>0&&s.r>0&&s.r<=12);
-  if(ss.length)out.push({t:tIdx(d.date),d:d.date,w:Math.max(...ss.map(s=>e1rm(s.w,s.r)))})}return out.sort((a,b)=>a.t-b.t)}
+  if(ss.length)out.push({t:tIdx(d.date),d:d.date,w:Math.max(...ss.map(s=>e1rm(wKg(s),s.r)))})}return out.sort((a,b)=>a.t-b.t)}
+const KG_LB=0.45359237;
+const exUnit=id=>((S.profile.exUnit||{})[id])||S.profile.unit||'kg';
+const wKg=s=>s.w==null?null:(s.u==='lb'?s.w*KG_LB:s.w);
+const rndU=(v,u)=>u==='lb'?Math.round(v/2.5)*2.5:Math.round(v*2)/2;
+const fromKg=(kg,u)=>u==='lb'?kg/KG_LB:kg;
+const shownW=(s,u)=>s.w==null?null:((s.u||'kg')===u?s.w:rndU(fromKg(wKg(s),u),u));
+const incU=(ex,u)=>u==='lb'?(ex.inc>=10?20:ex.inc>=5?10:ex.inc>=2?5:ex.inc>0?2.5:0):ex.inc;
 function lastPerf(id,before){let best=null;for(const d of Object.values(S.days)){if(d.date>=before)continue;
   const ss=(d.sets||[]).filter(s=>s.ex===id&&s.done&&s.w!=null&&s.r!=null);if(ss.length&&(!best||d.date>best.date))best={date:d.date,sets:ss.slice().sort((a,b)=>a.i-b.i)}}return best}
-function suggest(ex,before){const lp=lastPerf(ex.id,before);if(!lp)return{lp:null,w:null,up:false};
-  const top=Math.max(...lp.sets.map(s=>s.w));const atTop=lp.sets.filter(s=>s.w===top);
-  const up=ex.inc>0&&atTop.length>=ex.sets&&atTop.every(s=>s.r>=ex.hi);return{lp,w:up?+(top+ex.inc).toFixed(2):top,up}}
-function platesFor(w){if(!(w>20))return null;let side=(w-20)/2;const out=[];for(const p of [25,20,15,10,5,2.5,1.25]){while(side>=p-1e-9){out.push(p);side-=p}}return{out,rem:side}}
+function suggest(ex,before){const u=exUnit(ex.id);const lp=lastPerf(ex.id,before);if(!lp)return{lp:null,w:null,up:false,u};
+  const topKg=Math.max(...lp.sets.map(wKg));const atTop=lp.sets.filter(s=>Math.abs(wKg(s)-topKg)<0.05);
+  const up=ex.inc>0&&atTop.length>=ex.sets&&atTop.every(s=>s.r>=ex.hi);const top=shownW(atTop[0],u);
+  return{lp,w:+(up?top+incU(ex,u):top).toFixed(2),up,u}}
+function platesFor(w,u='kg'){const bar=u==='lb'?45:20;if(!(w>bar))return null;let side=(w-bar)/2;const out=[];for(const p of (u==='lb'?[45,35,25,10,5,2.5]:[25,20,15,10,5,2.5,1.25])){while(side>=p-1e-9){out.push(p);side-=p}}return{out,rem:side,bar}}
+const LB_PLATE={45:25,35:20,25:15,10:10,5:5,2.5:2.5};
 const PLATE_COLOR={25:'var(--plate-red)',20:'var(--plate-blue)',15:'var(--plate-yellow)',10:'var(--plate-green)',5:'var(--plate-white)',2.5:'var(--plate-red)',1.25:'var(--plate-white)'};
 const PLATE_H={25:40,20:40,15:36,10:32,5:24,2.5:18,1.25:14};
 function weekSets(){const t=tIdx(today());const wd=(dow(today())+6)%7;const start=t-wd;let n=0;
@@ -1154,7 +1179,7 @@ function loadEvents(extra=[]){const ev=[];const from=tIdx(today())-14;
   for(const D of Object.values(S.days)){if(tIdx(D.date)<from)continue;
     for(const st of D.sets||[]){if(!st.done)continue;const t=st.t||dayAt(D.date);for(const [m,w] of Object.entries(exMus(st.ex)))ev.push({m,t,l:w})}
     for(const c of cardioEntries(D)){const k=(+c.min||0)/10;if(!k)continue;const t=dayAt(D.date,17,0);
-      const mm=c.type==='hiit'?{quads:.3,glutes:.3,hams:.2,calves:.3}:c.type==='run'?{quads:.2,calves:.3,hams:.1}:c.type==='bike'?{quads:.25,glutes:.1}:{calves:.05,quads:.05};
+      const mm=CARDIO_MUS[c.type]||{calves:.05,quads:.05};
       for(const [m,w] of Object.entries(mm))ev.push({m,t,l:w*k})}}
   return ev.concat(extra)}
 function fatigue(ev,at){const F={};for(const m in MUS)F[m]=0;for(const e of ev){if(e.t>at)continue;F[e.m]+=e.l*Math.exp(-(at-e.t)/musTau(e.m))}return F}
@@ -1172,7 +1197,7 @@ function weekPlan(){const ws=weekStart(today());const t0=tIdx(today());const row
   const todayDone=(S.days[today()]?.sets||[]).some(x=>x.done);
   for(let i=t0-ws;i<7;i++){const d=fromIdx(ws+i);const isToday=d===today();
     let code=sessionFor(d);if(isToday&&todayDone){rows.push({d,code,done:true});continue}
-    if(!code||code==='REST'||code==='Z2'){rows.push({d,code:code||null});continue}
+    if(!code||code==='REST'||code==='Z2'||code==='SPORT'){rows.push({d,code:code||null});continue}
     const at=isToday?Math.max(Date.now(),dayAt(d,11,0)):dayAt(d);const R=recoveryAt(at,extra);const mus=sessionMuscles(code,d);
     const mn=mus.length?Math.min(...mus.map(m=>R[m].r)):100;const low=mus.filter(m=>R[m].r<70);
     let alt=null;if(mn<60){const cands=ORDER.filter(c=>c!=='Z2'&&c!==code).map(c=>({c,mn:Math.min(...sessionMuscles(c,d).map(m=>R[m].r))})).sort((a,b)=>b.mn-a.mn);if(cands[0]&&cands[0].mn>=75)alt=cands[0]}
@@ -1196,6 +1221,7 @@ function muscleCard(){const R=recoveryAt(Date.now());S.R=R;const worked=Object.k
     if(r.done)return `<div class="wrow"><span class="wd">${dl}</span><span><span class="pill good">เล่นแล้ว</span></span></div>`;
     if(!r.code||r.code==='REST')return `<div class="wrow"><span class="wd">${dl}</span><span class="muted small">พัก${wp.gaps.length&&dow(r.d)===6?` · ถ้าว่าง เสริม ${wp.gaps.slice(0,2).map(g=>MUS[g.m][0]).join(', ')} 20 นาที`:''}</span></div>`;
     if(r.code==='Z2')return `<div class="wrow"><span class="wd">${dl}</span><span><span class="disc green"></span> Zone 2 cardio</span></div>`;
+    if(r.code==='SPORT')return `<div class="wrow"><span class="wd">${dl}</span><span><span class="disc yellow"></span> กีฬา / คาร์ดิโอ</span></div>`;
     const st=r.mn>=80?['good','พร้อม']:r.mn>=60?['warn','ฟื้นไม่เต็ม']:['bad','ยังล้า'];
     return `<div class="wrow"><span class="wd">${dl}</span><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="pill ${st[0]}">${st[1]} ${r.mn}%</span>
       ${r.alt?`<br><span class="small">แนะนำสลับเป็น <b>${PROGRAM[r.alt.c].name}</b> (${r.alt.mn}%) หรือ Zone 2</span>`:r.low.length?`<br><span class="small muted">${r.low.map(m=>MUS[m][0]).join(', ')} ยังไม่เต็ม · ลด 1 เซ็ตหรือใช้ RIR 2–3</span>`:''}</span></div>`}).join('');
@@ -1213,7 +1239,7 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
   const code=sessionFor(S.date);const P=code&&PROGRAM[code];
   let train;
   if(!P||code==='REST')train=`<p class="muted">วันพัก · เดินเล่นเบาๆ ยืดเหยียด นอนให้พอ 7 ชม.</p>`;
-  else if(code==='Z2'){const c=cardioDay(S.date);train=`<div class="spread"><span><span class="disc green"></span> Zone 2 cardio</span><span class="num">${c.min?c.min+' นาที':'ยังไม่บันทึก'}</span></div>`}
+  else if(code==='Z2'||code==='SPORT'){const c=cardioDay(S.date);train=`<div class="spread"><span><span class="disc ${code==='SPORT'?'yellow':'green'}"></span> ${code==='SPORT'?'กีฬา / คาร์ดิโอ':'Zone 2 cardio'}</span><span class="num">${c.min?c.min+' นาที':'ยังไม่บันทึก'}</span></div>`}
   else{const pl=planFor(code);const total=Math.max(1,pl.reduce((s,x)=>s+x.e.sets,0));const done=(D.sets||[]).filter(s=>s.done&&pl.some(x=>x.e.id===s.ex)).length;
     const m=modsFor(code);const chg=Object.keys(m.swap||{}).length+(m.skip||[]).length+(m.add||[]).length+(m.short?1:0);
     train=`<div class="spread"><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="muted small">${P.th}${chg?' · ปรับแล้ว':''}</span></span><span class="num">${done}/${total} เซ็ต</span></div>
@@ -1238,13 +1264,15 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
     <div class="grid2"><div class="field"><label for="wIn">น้ำหนัก (kg) ตอนเช้า</label><input id="wIn" inputmode="decimal" data-body="weight" value="${D.weight??''}" placeholder="เช่น 82.0"></div>
     <div class="field"><label for="waistIn">รอบเอว (cm) ระดับสะดือ</label><input id="waistIn" inputmode="decimal" data-body="waist" value="${D.waist??''}" placeholder="สัปดาห์ละครั้ง"></div></div>
     <p class="small muted" id="maTxt">${ma?`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`:'ชั่งหลังตื่นนอน เข้าห้องน้ำแล้ว ก่อนกินอะไร'}</p></section>
-  <section class="card"><div class="spread"><h2>เวทวันนี้</h2>${P&&code!=='Z2'&&code!=='REST'?'<button class="linkbtn" data-go="train">เปิดโปรแกรม ›</button>':''}</div>${train}</section>
+  <section class="card"><div class="spread"><h2>เวทวันนี้</h2>${P&&code!=='REST'?'<button class="linkbtn" data-go="train">เปิดโปรแกรม ›</button>':''}</div>${train}</section>
   ${muscleCard()}`}
 
 function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';const P=PROGRAM[code];
-  const chips=CHIPS.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k==='REST'?'พัก':k}</b><span>${PROGRAM[k].wd} ${k==='REST'?'ไม่เล่นวันนี้':PROGRAM[k].name}</span></button>`).join('');
+  const plan=scheduledFor(S.date);
+  const chips=CHIPS.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k==='REST'?'พัก':k==='SPORT'?'กีฬา':k}</b><span>${k==='REST'?'ไม่เล่นวันนี้':k==='SPORT'?'กีฬา/คาร์ดิโอ':PROGRAM[k].name}${k===plan?' · แผน':''}</span></button>`).join('');
   let body='';
   if(code==='Z2'){body=cardioCard(D,true)}
+  else if(code==='SPORT'){body=cardioCard(D,false,true)}
   else if(code==='REST'){body=`<section class="card"><h2>วันนี้พัก</h2><p class="small muted">ไม่เป็นไร พักให้ร่างกายฟื้นตัว เดินเบาๆ ยืดเหยียด นอนให้พอ · โปรแกรมพรุ่งนี้ยังเป็นตามวันปกติ เลือกโปรแกรมด้านบนได้ถ้าอยากเล่นชดเชย</p></section>`+cardioCard(D,false)}
   else{const m=modsFor(code);const pl=planFor(code);const sk=skippedFor(code);
     const nSw=Object.keys(m.swap||{}).length,nSk=(m.skip||[]).length,nAd=(m.add||[]).length,chg=nSw+nSk+nAd+(m.short?1:0);
@@ -1258,27 +1286,36 @@ function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';c
     +cardioCard(D,false)}
   return `${header()}<div class="sessions" role="group" aria-label="เลือกโปรแกรม">${chips}</div>${body}`}
 
-function exCard(e,D,slot,code){const sg=suggest(e,S.date);const mine=(D.sets||[]).filter(s=>s.ex===e.id);
+function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const mine=(D.sets||[]).filter(s=>s.ex===e.id);
   const n=Math.max(e.sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
-  const best=mine.filter(s=>s.done&&s.w>0&&s.r>0&&s.r<=12).reduce((m,s)=>Math.max(m,e1rm(s.w,s.r)),0);
-  let hint;if(sg.lp){hint=`ครั้งก่อน ${sd(sg.lp.date)}: ${sg.lp.sets.map(s=>`${s.w}×${s.r}`).join(', ')} → วันนี้ <b>${sg.w} kg</b>${sg.up?' <span class="up">▲ เพิ่มน้ำหนัก</span>':''}`}
+  const best=mine.filter(s=>s.done&&s.w>0&&s.r>0&&s.r<=12).reduce((m,s)=>Math.max(m,e1rm(wKg(s),s.r)),0);
+  let hint;if(sg.lp){hint=`ครั้งก่อน ${sd(sg.lp.date)}: ${sg.lp.sets.map(s=>`${shownW(s,u)}×${s.r}`).join(', ')} ${u} → วันนี้ <b>${sg.w} ${u}</b>${sg.up?' <span class="up">▲ เพิ่มน้ำหนัก</span>':''}`}
   else hint=`ครั้งแรก: เลือกน้ำหนักที่ทำได้ ${e.hi} ครั้งโดยยังเหลือแรง 2–3 ครั้ง`;
-  const wNow=(mine.find(s=>s.w)||{}).w||sg.w;let plates='';
-  if(e.bar&&wNow){const pl=platesFor(wNow);if(pl)plates=`<div class="plates" aria-label="แผ่นต่อข้าง"><span class="bar"></span>${pl.out.map(p=>`<span class="p" style="height:${PLATE_H[p]}px;background:${PLATE_COLOR[p]}"></span>`).join('')}<span class="lbl">บาร์ 20 + ข้างละ ${pl.out.join(' + ')}${pl.rem>0.01?' (ปัดเศษ)':''}</span></div>`}
+  const ws0=mine.find(s=>s.w);const wNow=(ws0?shownW(ws0,u):null)||sg.w;let plates='';
+  if(e.bar&&wNow){const pl=platesFor(wNow,u);if(pl)plates=`<div class="plates" aria-label="แผ่นต่อข้าง"><span class="bar"></span>${pl.out.map(p=>{const q=u==='lb'?LB_PLATE[p]:p;return `<span class="p" style="height:${PLATE_H[q]}px;background:${PLATE_COLOR[q]}"></span>`}).join('')}<span class="lbl">บาร์ ${pl.bar} ${u} + ข้างละ ${pl.out.join(' + ')}${pl.rem>0.01?' (ปัดเศษ)':''}</span></div>`}
   const rows=Array.from({length:n},(_,i)=>{const s=mine.find(x=>x.i===i)||{};const prev=sg.lp&&sg.lp.sets.find(x=>x.i===i);
-    const phW=sg.w??'kg';const phR=prev?prev.r:e.lo;
+    const phW=sg.w??u;const phR=prev?prev.r:e.lo;
     return `<div class="set ${s.done?'done':''}" data-ex="${e.id}" data-i="${i}"><span class="idx">${i+1}</span>
-      <input inputmode="decimal" aria-label="น้ำหนักเซ็ต ${i+1}" id="w-${e.id}-${i}" data-k="w" value="${s.w??''}" placeholder="${phW}">
+      <input inputmode="decimal" aria-label="น้ำหนักเซ็ต ${i+1}" id="w-${e.id}-${i}" data-k="w" value="${shownW(s,u)??''}" placeholder="${phW}">
       <span class="x">×</span><input inputmode="numeric" aria-label="จำนวนครั้งเซ็ต ${i+1}" id="r-${e.id}-${i}" data-k="r" value="${s.r??''}" placeholder="${phR}">
       <button class="chk" data-chk aria-pressed="${!!s.done}" aria-label="เสร็จเซ็ต ${i+1}">✓</button></div>`}).join('');
   return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${EQ[e.id]?`<b class="eqb">${EQUIP[EQ[e.id]]}</b> `:''}${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
     ${slot&&slot.orig?`<span class="pill warn">แทน ${esc(slot.orig.n)}</span> `:''}${slot&&slot.added?'<span class="pill warn">เพิ่มวันนี้</span> ':''}${best?`<span class="pill">e1RM ${Math.round(best)}</span>`:''}
     ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
-    <div class="colhead"><span>#</span><span>KG</span><span></span><span>REPS</span><span></span></div>
+    <div class="colhead"><span>#</span><button class="unitbtn" data-unit="${e.id}" aria-label="สลับหน่วยน้ำหนักเป็น ${u==='kg'?'lb':'kg'}">${u.toUpperCase()} ⇄</button><span></span><span>REPS</span><span></span></div>
     <div class="sets">${rows}</div><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button></article>`}
 
-const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],incline:['เดินชันลู่วิ่ง',5.3],hiit:['HIIT',8],run:['วิ่ง ~8 km/h',8.3],bike:['ปั่นจักรยาน ปานกลาง',6.8],elliptical:['เครื่องเดินวงรี',5],swim:['ว่ายน้ำ',6],other:['อื่นๆ',5]};
+const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],incline:['เดินชันลู่วิ่ง',5.3],hiit:['HIIT',8],run:['วิ่ง ~8 km/h',8.3],bike:['ปั่นจักรยาน ปานกลาง',6.8],elliptical:['เครื่องเดินวงรี',5],swim:['ว่ายน้ำ',6],
+  rowing:['เครื่องพายเรือ',7],stairs:['ขึ้นบันได / StairMaster',8],jumprope:['กระโดดเชือก',11],
+  badminton:['แบดมินตัน',5.5],tennis:['เทนนิส',7.3],padel:['พาเดล',6],tabletennis:['ปิงปอง',4],football:['ฟุตบอล',7],futsal:['ฟุตซอล',8],basketball:['บาสเกตบอล',6.5],volleyball:['วอลเลย์บอล',4],
+  golf:['กอล์ฟ (เดิน)',4.8],hiking:['เดินป่า / ขึ้นเขา',6],muaythai:['มวยไทย / ชกมวย',7.8],climbing:['ปีนผา',7.5],dance:['เต้น / แอโรบิก',6.5],yoga:['โยคะ',2.5],pilates:['พิลาทิส',3],other:['อื่นๆ',5]};
+const CARDIO_MUS={hiit:{quads:.3,glutes:.3,hams:.2,calves:.3},run:{quads:.2,calves:.3,hams:.1},bike:{quads:.25,glutes:.1},elliptical:{quads:.15,glutes:.1},swim:{lats:.2,delt_f:.15,traps:.1},incline:{calves:.15,glutes:.15,quads:.1},
+  rowing:{lats:.25,quads:.25,traps:.2,hams:.1,biceps:.1},stairs:{quads:.35,glutes:.3,calves:.25},jumprope:{calves:.45,quads:.15},
+  badminton:{quads:.25,calves:.35,delt_s:.1,delt_f:.1,glutes:.15},tennis:{quads:.25,calves:.3,delt_f:.15,abs:.1,glutes:.15},padel:{quads:.25,calves:.3,delt_f:.15,abs:.1,glutes:.15},tabletennis:{calves:.1,quads:.1},
+  football:{quads:.35,hams:.3,calves:.3,glutes:.2,adductors:.15},futsal:{quads:.35,hams:.3,calves:.3,glutes:.2,adductors:.15},basketball:{quads:.3,calves:.35,glutes:.2},volleyball:{quads:.2,calves:.25,delt_f:.15},
+  golf:{abs:.1,lowback:.1},hiking:{quads:.3,glutes:.25,calves:.25,hams:.1},muaythai:{abs:.3,delt_f:.25,quads:.2,calves:.2,glutes:.15},climbing:{lats:.35,biceps:.3,traps:.2,abs:.1},dance:{quads:.15,calves:.2},
+  yoga:{abs:.05},pilates:{abs:.2}};
 function cardioEntries(D){if(!D)return [];if(Array.isArray(D.cardioLog))return D.cardioLog;
   const c=D.cardio;return c&&c.min?[{id:'legacy',type:'z2',min:c.min,hr:c.hr??null,kcal:null}]:[]}
 function ensureCardioLog(D){if(!Array.isArray(D.cardioLog)){D.cardioLog=cardioEntries(D).map(x=>({...x,id:x.id==='legacy'?uid():x.id}));D.cardio=null}return D.cardioLog}
@@ -1289,7 +1326,7 @@ function cardioDay(date){const D=S.days[date];const L=cardioEntries(D);return {m
 function weekStart(date){return tIdx(date)-((dow(date)+6)%7)}
 function cardioWeek(startIdx){let min=0,kcal=0,hiit=0;for(let i=0;i<7;i++){const d=fromIdx(startIdx+i);const c=cardioDay(d);min+=c.min;kcal+=c.kcal;
   for(const x of cardioEntries(S.days[d]))if(x.type==='hiit')hiit+=(+x.min||0)}return {min,kcal,hiit}}
-function cardioCard(D,main){const L=cardioEntries(D);const hrmax=Math.round(208-0.7*S.profile.age);const c=cardioDay(D.date);
+function cardioCard(D,main,sport){const L=cardioEntries(D);const hrmax=Math.round(208-0.7*S.profile.age);const c=cardioDay(D.date);
   const rows=L.map(x=>{const est=cardioEst(x,D.date);return `<div class="crow" data-cid="${x.id}">
     <div class="field ctype"><label for="ct-${x.id}">ประเภท</label><select id="ct-${x.id}" data-cf="type">${Object.entries(CARDIO_TYPES).map(([k,[n,m]])=>`<option value="${k}" ${x.type===k?'selected':''}>${n} · MET ${m}</option>`).join('')}</select></div>
     <div class="field"><label for="cm-${x.id}">นาที</label><input id="cm-${x.id}" inputmode="numeric" data-cf="min" value="${x.min??''}" placeholder="45"></div>
@@ -1297,10 +1334,11 @@ function cardioCard(D,main){const L=cardioEntries(D);const hrmax=Math.round(208-
     <div class="field"><label for="ck-${x.id}">kcal</label><input id="ck-${x.id}" inputmode="numeric" data-cf="kcal" value="${x.kcal??''}" placeholder="${est||'ประมาณ'}"></div>
     <button class="del" data-cdel="${x.id}" aria-label="ลบรายการ cardio">×</button>
     <p class="small muted cnote" id="cn-${x.id}">${x.kcal?'kcal จากนาฬิกา/เครื่อง':est?`แอปประมาณ ~${est} kcal (กรอกเองเพื่อแทนค่า)`:'ใส่นาทีเพื่อประมาณ kcal'}</p></div>`}).join('');
-  return `<section class="card"><div class="spread"><h2>${main?'Zone 2 Cardio':'Cardio / HIIT'}</h2>${c.n?`<span class="pill good" id="cTot">${c.min} นาที · ~${c.kcal} kcal</span>`:'<span class="disc green"></span>'}</div>
+  return `<section class="card"><div class="spread"><h2>${main?'Zone 2 Cardio':sport?'กีฬา / คาร์ดิโอ':'Cardio / HIIT'}</h2>${c.n?`<span class="pill good" id="cTot">${c.min} นาที · ~${c.kcal} kcal</span>`:'<span class="disc green"></span>'}</div>
   ${main?`<p class="note">Zone 2 ≈ <b>${Math.round(hrmax*.6)}–${Math.round(hrmax*.7)} bpm</b> (60–70% HRmax, Tanaka: 208 − 0.7×อายุ = ${hrmax}) · เดินเร็วจนพูดเป็นประโยคได้แต่ร้องเพลงไม่ได้</p>`:''}
   ${rows||'<p class="small muted">ยังไม่มีรายการวันนี้</p>'}
-  <div class="row"><button class="chipbtn" data-cadd="z2">+ เดิน Zone 2</button><button class="chipbtn" data-cadd="hiit">+ HIIT</button><button class="chipbtn" data-cadd="other">+ อื่นๆ</button></div>
+  <div class="row"><button class="chipbtn" data-cadd="z2">+ เดิน Zone 2</button><button class="chipbtn" data-cadd="hiit">+ HIIT</button></div>
+  <div class="row"><div style="flex:1;min-width:150px"><select id="caddSel" aria-label="เลือกกีฬาหรือคาร์ดิโอ">${Object.entries(CARDIO_TYPES).filter(([k])=>!['z2','hiit'].includes(k)).map(([k,[n,m]])=>`<option value="${k}" ${S.lastSport===k?'selected':''}>${n} · MET ${m}</option>`).join('')}</select></div><button class="btn ghost" data-caddsel="1">+ เพิ่ม</button></div>
   <p class="small muted">kcal = MET × 3.5 × น้ำหนัก ÷ 200 × นาที · โหมด A: ไม่บวกเข้าเป้าอาหาร (ตัวคูณกิจกรรมรวม cardio ไว้แล้ว)</p></section>`}
 
 /* ---------- protein recommender: based on current weight, today's intake and timing ---------- */
@@ -1474,8 +1512,16 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
     <p class="formula">BMR = 10×${f1(T.w)} + 6.25×${p.height} − 5×${p.age} + 5 = ${T.bmr}  (Mifflin-St Jeor)</p>
     <p class="formula">TDEE = ${T.bmr} × ${p.activity} ≈ ${T.tdee} → เป้า ${T.kcal} kcal</p>
     <p class="small">เป้าวันละ <b class="num">${T.kcal}</b> kcal · P <b class="num">${T.protein}</b> g · C <b class="num">${T.carb}</b> g · F <b class="num">${T.fat}</b> g</p></section>
+  ${weekCard()}
   ${settingsCards()}
   <p class="small muted" style="text-align:center">ตัวเลขเป็นค่าประมาณเพื่อการวางแผน ไม่ใช่คำแนะนำทางการแพทย์</p>`}
+function weekCard(){const w=S.profile.week||DEF_PROFILE.week;const opts=[['lift','เวท (ตามลำดับ)'],['UA','Upper A'],['LA','Lower A'],['UB','Upper B'],['LB','Lower B'],['Z2','Zone 2'],['SPORT','กีฬา / คาร์ดิโอ'],['REST','พัก']];
+  const days=[1,2,3,4,5,6,0];const nl=days.filter(d=>w[d]==='lift').length;
+  return `<section class="card"><h2>ตารางสัปดาห์</h2>
+    <div class="weekgrid">${days.map(d=>`<label for="wk${d}">${TH_D[d]}</label><select id="wk${d}" data-week="${d}">${opts.map(([v,l])=>`<option value="${v}" ${w[d]===v?'selected':''}>${l}</option>`).join('')}</select>`).join('')}</div>
+    <div class="grid2"><div class="field"><label for="pAdapt">ลำดับเวท</label><select id="pAdapt" data-prof="adaptive"><option value="1" ${S.profile.adaptive?'selected':''}>ต่อจากที่เล่นจริงล่าสุด</option><option value="0" ${!S.profile.adaptive?'selected':''}>ตายตัวตามวัน</option></select></div>
+    <div class="field"><label for="pUnit">หน่วยน้ำหนักเริ่มต้น</label><select id="pUnit" data-unitdef="1"><option value="kg" ${S.profile.unit!=='lb'?'selected':''}>kg</option><option value="lb" ${S.profile.unit==='lb'?'selected':''}>lb</option></select></div></div>
+    <p class="small muted">วัน “เวท (ตามลำดับ)” จะเล่น UA → LA → UB → LB ต่อจาก session ล่าสุดที่ทำจริง ถ้าวันไหนไปเล่นกีฬาหรือพัก โปรแกรมจะเลื่อนไปวันเวทถัดไปเอง · ตอนนี้มีวันเวท ${nl} วัน/สัปดาห์${nl<3?' (แนะนำอย่างน้อย 3)':''} · สลับ kg/lb รายท่าได้ที่หัวคอลัมน์ในการ์ดท่า</p></section>`}
 function settingsCards(){const c=aiCfg();const m=c.model||'claude-haiku-5-5';
   return `<section class="card"><h2>ตั้งค่า AI · ถ่ายรูปอาหาร</h2>
     <div class="field"><label for="aiKey">Anthropic API key</label><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." value="${esc(c.key||'')}"></div>
@@ -1624,9 +1670,11 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.act==='today'){S.date=today();S.sess=null;render()}
   else if(a.go)go(a.go);
   else if(a.demo)openDemo(a.demo);
-  else if(a.sess){S.sess=a.sess;const D=day();const def=WD_SESSION[dow(S.date)]||null;D.session=a.sess===def?null:a.sess;saveDay();render()}
+  else if(a.sess){S.sess=a.sess;const D=day();const def=scheduledFor(S.date);D.session=a.sess===def?null:a.sess;saveDay();render()}
+  else if(a.unit){const id=a.unit;const u=exUnit(id)==='kg'?'lb':'kg';S.profile.exUnit={...(S.profile.exUnit||{}),[id]:u};
+    for(const st of day().sets||[])if(st.ex===id&&!st.done&&st.w!=null){st.w=rndU(fromKg(wKg(st),u),u);st.u=u}saveDay();saveProfile();render()}
   else if(a.muq){const el=$('#muInfo');if(el&&S.R)el.innerHTML=musInfo(a.muq,S.R)}
-  else if(a.cadd){const D=day();const L=ensureCardioLog(D);L.push({id:uid(),type:a.cadd,min:a.cadd==='hiit'?20:a.cadd==='z2'?45:null,hr:null,kcal:null});saveDay();render();
+  else if(a.cadd||a.caddsel){const ty=a.cadd||($('#caddSel')||{}).value||'other';if(a.caddsel)S.lastSport=ty;const D=day();const L=ensureCardioLog(D);L.push({id:uid(),type:ty,min:ty==='hiit'?20:ty==='z2'?45:['badminton','tennis','padel','football','futsal','basketball','volleyball','golf','hiking','muaythai','climbing','yoga','pilates','dance','tabletennis'].includes(ty)?60:30,hr:null,kcal:null});saveDay();render();
     requestAnimationFrame(()=>{const el=document.querySelector(`[data-cid="${L[L.length-1].id}"] [data-cf=min]`);if(el)el.scrollIntoView({block:'center'})})}
   else if(a.cdel){const D=day();D.cardioLog=ensureCardioLog(D).filter(x=>x.id!==a.cdel);saveDay();render()}
   else if(a.short){const m=modsFor(a.short,S.date,true);m.short=!m.short;saveDay();render()}
@@ -1638,9 +1686,9 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if('chk' in a){const row=t.closest('.set');const ex=EX[row.dataset.ex],i=+row.dataset.i;const D=day();
     let s=D.sets.find(x=>x.ex===ex.id&&x.i===i);if(!s){s={ex:ex.id,i,w:null,r:null,done:false};D.sets.push(s)}
     const wi=row.querySelector('[data-k=w]'),ri=row.querySelector('[data-k=r]');
-    if(!s.done){if(s.w==null){const v=num(wi.placeholder);if(v!=null){s.w=v;wi.value=v}}if(s.r==null){const v=num(ri.placeholder);if(v!=null){s.r=v;ri.value=v}}
+    if(!s.done){if(s.w==null){const v=num(wi.placeholder);if(v!=null){s.w=v;s.u=exUnit(ex.id);wi.value=v}}if(s.r==null){const v=num(ri.placeholder);if(v!=null){s.r=v;ri.value=v}}
       if(s.w==null||s.r==null){(s.w==null?wi:ri).focus();return}}
-    s.done=!s.done;if(s.done)s.t=Date.now();row.classList.toggle('done',s.done);t.setAttribute('aria-pressed',s.done);saveDay();if(s.done)startRest(ex.rest,ex.n,ex.id)}
+    s.done=!s.done;if(s.done){s.t=Date.now();const cc=S.sess||sessionFor(S.date);if(LIFT_ROT.includes(cc))D.doneSession=cc}row.classList.toggle('done',s.done);t.setAttribute('aria-pressed',s.done);saveDay();if(s.done)startRest(ex.rest,ex.n,ex.id)}
   else if(a.addset){const D=day();const mine=D.sets.filter(s=>s.ex===a.addset);const n=Math.max(EX[a.addset].sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
     D.sets.push({ex:a.addset,i:n,w:null,r:null,done:false});saveDay();render()}
   else if(a.pc!=null){const o=S.pcombos&&S.pcombos[+a.pc];if(o){addFoods(o.parts.map(x=>mealFrom(x.it,x.q)));render();scrollToEdit()}}
@@ -1676,7 +1724,7 @@ app.addEventListener('submit',e=>{if(e.target.id==='quick'){e.preventDefault();s
 app.addEventListener('input',e=>{const t=e.target;const D=day();
   if(t.dataset.body){D[t.dataset.body]=num(t.value);saveDay();const ws=weights();const ma=maAt(ws,tIdx(S.date));const m=$('#maTxt');if(m&&ma)m.innerHTML=`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`}
   else if(t.dataset.k&&t.closest('.set')){const row=t.closest('.set');const ex=row.dataset.ex,i=+row.dataset.i;let s=D.sets.find(x=>x.ex===ex&&x.i===i);
-    if(!s){s={ex,i,w:null,r:null,done:false};D.sets.push(s)}s[t.dataset.k]=num(t.value);saveDay()}
+    if(!s){s={ex,i,w:null,r:null,done:false};D.sets.push(s)}s[t.dataset.k]=num(t.value);if(t.dataset.k==='w')s.u=exUnit(ex);saveDay()}
   else if(t.dataset.cf&&t.dataset.cf!=='type'){const row=t.closest('[data-cid]');const L=ensureCardioLog(D);const x=L.find(q=>q.id===row.dataset.cid);if(x){x[t.dataset.cf]=num(t.value);saveDay();
     const est=cardioEst(x,D.date);const kc=document.getElementById('ck-'+x.id);if(kc)kc.placeholder=est||'ประมาณ';const cn=document.getElementById('cn-'+x.id);if(cn)cn.textContent=x.kcal?'kcal จากนาฬิกา/เครื่อง':est?`แอปประมาณ ~${est} kcal (กรอกเองเพื่อแทนค่า)`:'ใส่นาทีเพื่อประมาณ kcal';
     const c=cardioDay(D.date);const tt=document.getElementById('cTot');if(tt)tt.textContent=`${c.min} นาที · ~${c.kcal} kcal`}}
@@ -1697,6 +1745,8 @@ app.addEventListener('change',e=>{const t=e.target;
     f.text().then(txt=>{let j;try{j=JSON.parse(txt)}catch(e){throw new Error('ไฟล์นี้ไม่ใช่ JSON ที่ export จาก Iron Log')}const n=importData(JSON.stringify(j));
       S.aiErr='';S.aiMsg='';render();const b=$(sid)||$('#bkStat');if(b)b.textContent=`นำเข้าแล้ว ${n} วัน`;else{const h=$('#app');h.insertAdjacentHTML('afterbegin',`<p class="ok" role="status" style="text-align:center">นำเข้าแล้ว ${n} วัน ✓</p>`)}})
     .catch(err=>{const b=$(sid);if(b)b.textContent='นำเข้าไม่สำเร็จ: '+(err&&err.message||'ไฟล์ไม่ถูกต้อง')}).finally(()=>{t.value=''})}
+  else if(t.dataset.week!=null){S.profile.week={...(S.profile.week||DEF_PROFILE.week),[t.dataset.week]:t.value};saveProfile();render()}
+  else if(t.dataset.unitdef){S.profile.unit=t.value;saveProfile();render()}
   else if(t.dataset.prof){const k=t.dataset.prof;const v=num(t.value);if(k==='kcalOverride')S.profile.kcalOverride=v&&v>=1000?Math.round(v):null;else if(v!=null)S.profile[k]=v;saveProfile();render()}
 });
 
@@ -1746,7 +1796,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='12 · 3 ธ.ค. 2026';
+const APP_VERSION='13 · 3 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
