@@ -170,6 +170,18 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .sheet h3{margin-top:6px}
 .eqb{font-weight:600;font-size:11px;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .sheet .in>*{flex-shrink:0}
+.mus .body{width:100%;max-width:440px;align-self:center;height:auto}
+.body .sil>*{fill:var(--sunk);stroke:var(--line);stroke-width:1.5;pointer-events:none}
+.body text{fill:var(--muted);font-size:11px;font-family:var(--body)}
+.body .mu>*{stroke:var(--surface);stroke-width:1.2;cursor:pointer;transition:fill .2s}
+.body .mu.idle>*{fill:var(--line)}.body .mu.ok>*{fill:var(--good)}.body .mu.mid>*{fill:var(--warn)}.body .mu.low>*{fill:var(--bad)}
+.body .mu.sel>*{stroke:var(--ink);stroke-width:2}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}.lg.ok{background:var(--good)}.lg.mid{background:var(--warn)}.lg.low{background:var(--bad)}.lg.idle{background:var(--line)}
+.mus .row{gap:10px}
+.wlist{display:flex;flex-direction:column}
+.wrow{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:start;font-size:14px}
+.wrow .wd{font-weight:600;font-size:13px}
+.vbar{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;align-items:center;font-size:13px;padding:3px 0}.vbar .num{text-align:right;font-size:13px}
 .prot{border-color:var(--good)}.sg .sn i.warnb{color:var(--bad);background:var(--bad-soft)}.sg .sk{white-space:nowrap}.sg .sk small{display:inline}.sg .sk small{font-size:12px;color:var(--muted);margin-left:1px}
 .eqf{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex-shrink:0}.eqf .chipbtn{flex:none}
 #exq{width:100%}.ok b{font-family:var(--display);font-size:16px}
@@ -1119,6 +1131,84 @@ function meter(label,val,tgt,unit,mode){const pct=tgt?Math.min(100,val/tgt*100):
   return `<div class="meter"><div class="spread"><span>${label}</span><span><b class="num">${Math.round(val)}</b> / ${tgt} ${unit}</span></div>
   <div class="track"><div class="fill ${cls}" style="width:${pct}%"></div></div></div>`}
 
+/* ---------- muscle load & recovery model ---------- */
+const MUS={chest:['อก','L'],delt_f:['ไหล่หน้า','S'],delt_s:['ไหล่ข้าง','S'],delt_r:['ไหล่หลัง','S'],biceps:['หน้าแขน','S'],triceps:['หลังแขน','S'],
+  lats:['ปีก (Lats)','L'],traps:['หลังบน / บ่า','L'],lowback:['หลังล่าง','L'],abs:['หน้าท้อง','S'],glutes:['ก้น','L'],quads:['ต้นขาหน้า','L'],hams:['ต้นขาหลัง','L'],calves:['น่อง','S'],adductors:['ต้นขาด้านใน','S']};
+const MUS_TARGET={chest:8,lats:8,traps:8,quads:8,hams:6,glutes:6,delt_s:6,delt_r:4,delt_f:4,biceps:4,triceps:4,calves:4,abs:4,lowback:3,adductors:3};
+const GROUP_MUS={press_h:{chest:1,delt_f:.5,triceps:.5},fly:{chest:1,delt_f:.3},row:{traps:1,lats:.8,delt_r:.5,biceps:.5,lowback:.2},press_v:{delt_f:1,delt_s:.5,triceps:.5,traps:.2},
+  pull_v:{lats:1,biceps:.5,delt_r:.3},reardelt:{delt_r:1,traps:.5},lateral:{delt_s:1,traps:.3},triceps:{triceps:1},biceps:{biceps:1},
+  squat:{quads:1,glutes:.6,adductors:.4,lowback:.2,abs:.2},hinge:{hams:1,glutes:.8,lowback:.7,traps:.2},hamcurl:{hams:1},quad:{quads:1},calf:{calves:1},
+  single:{quads:.9,glutes:.8,adductors:.3,hams:.2},glute:{glutes:1,hams:.3},adduct:{adductors:1},traps:{traps:1,abs:.2},core:{abs:1}};
+const EX_MUS={deadlift:{hams:.8,glutes:.9,lowback:1,traps:.5,quads:.4},trapbar:{quads:.7,glutes:.9,hams:.6,lowback:.8,traps:.5},sumodl:{glutes:1,hams:.7,quads:.5,adductors:.6,lowback:.7},
+  rackpull:{lowback:1,traps:.8,glutes:.6,hams:.5},legpress:{quads:1,glutes:.5,adductors:.3},legext:{quads:1},dips:{chest:.7,triceps:1,delt_f:.5},machinedip:{triceps:1,chest:.5},
+  cgbench:{triceps:1,chest:.6,delt_f:.3},pullup:{lats:1,biceps:.6,delt_r:.3},chinup:{lats:1,biceps:.8},kbswing:{glutes:1,hams:.7,lowback:.5},backext:{lowback:1,glutes:.6,hams:.5},
+  goodmorning:{hams:1,lowback:.9,glutes:.6},facepull:{delt_r:1,traps:.6},uprightez:{delt_s:1,traps:.7},abductor:{glutes:1},cableabd:{glutes:1},hipthrust:{glutes:1,hams:.3,quads:.2},
+  farmer:{traps:1,abs:.4,glutes:.2},trapcarry:{traps:1,abs:.4,quads:.2},suitcase:{abs:1,traps:.4},straightarm:{lats:1,triceps:.2},pushup:{chest:1,delt_f:.5,triceps:.5,abs:.2},
+  plank:{abs:1},sideplank:{abs:1},copenhagen:{adductors:1,abs:.4},stepup:{quads:.9,glutes:.8},kbgoblet:{quads:1,glutes:.6,adductors:.4},bss:{quads:1,glutes:.8,adductors:.3}};
+const exMus=id=>EX_MUS[id]||GROUP_MUS[GROUP_OF[id]]||{};
+const ageF=()=>1+Math.max(0,(S.profile.age||40)-30)*0.01;
+const musTau=m=>(MUS[m][1]==='L'?30:24)*ageF()*3600e3;
+const musCap=m=>MUS[m][1]==='L'?12:8;
+const dayAt=(d,h=12,mi=30)=>new Date(`${d}T${pad(h)}:${pad(mi)}:00`).getTime();
+function loadEvents(extra=[]){const ev=[];const from=tIdx(today())-14;
+  for(const D of Object.values(S.days)){if(tIdx(D.date)<from)continue;
+    for(const st of D.sets||[]){if(!st.done)continue;const t=st.t||dayAt(D.date);for(const [m,w] of Object.entries(exMus(st.ex)))ev.push({m,t,l:w})}
+    for(const c of cardioEntries(D)){const k=(+c.min||0)/10;if(!k)continue;const t=dayAt(D.date,17,0);
+      const mm=c.type==='hiit'?{quads:.3,glutes:.3,hams:.2,calves:.3}:c.type==='run'?{quads:.2,calves:.3,hams:.1}:c.type==='bike'?{quads:.25,glutes:.1}:{calves:.05,quads:.05};
+      for(const [m,w] of Object.entries(mm))ev.push({m,t,l:w*k})}}
+  return ev.concat(extra)}
+function fatigue(ev,at){const F={};for(const m in MUS)F[m]=0;for(const e of ev){if(e.t>at)continue;F[e.m]+=e.l*Math.exp(-(at-e.t)/musTau(e.m))}return F}
+function recoveryAt(at,extra){const F=fatigue(loadEvents(extra),at);const R={};
+  for(const m in MUS){const c=musCap(m);const r=Math.max(0,Math.round(100*(1-Math.min(1,F[m]/c))));
+    const h=F[m]>.15*c?Math.ceil(musTau(m)/3600e3*Math.log(F[m]/(.15*c))):0;R[m]={r,F:F[m],h,idle:F[m]<.03*c}}return R}
+function planEvents(code,date){const ev=[];if(!PROGRAM[code]||code==='Z2'||code==='REST')return ev;const t=dayAt(date);
+  for(const x of planFor(code,date))for(const [m,w] of Object.entries(exMus(x.e.id)))ev.push({m,t,l:w*x.e.sets});return ev}
+function sessionMuscles(code,date){const acc={};for(const x of planFor(code,date))for(const [m,w] of Object.entries(exMus(x.e.id)))acc[m]=(acc[m]||0)+w*x.e.sets;
+  return Object.entries(acc).filter(([m,v])=>v>=3).map(([m])=>m)}
+function weekVolume(extraDays){const ws=weekStart(today());const V={};for(const m in MUS)V[m]=0;
+  for(let i=0;i<7;i++){const d=fromIdx(ws+i);const D=S.days[d];for(const st of (D&&D.sets)||[])if(st.done)for(const [m,w] of Object.entries(exMus(st.ex)))V[m]+=w}
+  for(const [code,d] of extraDays||[])for(const x of planFor(code,d))for(const [m,w] of Object.entries(exMus(x.e.id)))V[m]+=w*x.e.sets;return V}
+function weekPlan(){const ws=weekStart(today());const t0=tIdx(today());const rows=[];const extra=[];const planned=[];
+  const todayDone=(S.days[today()]?.sets||[]).some(x=>x.done);
+  for(let i=t0-ws;i<7;i++){const d=fromIdx(ws+i);const isToday=d===today();
+    let code=sessionFor(d);if(isToday&&todayDone){rows.push({d,code,done:true});continue}
+    if(!code||code==='REST'||code==='Z2'){rows.push({d,code:code||null});continue}
+    const at=isToday?Math.max(Date.now(),dayAt(d,11,0)):dayAt(d);const R=recoveryAt(at,extra);const mus=sessionMuscles(code,d);
+    const mn=mus.length?Math.min(...mus.map(m=>R[m].r)):100;const low=mus.filter(m=>R[m].r<70);
+    let alt=null;if(mn<60){const cands=ORDER.filter(c=>c!=='Z2'&&c!==code).map(c=>({c,mn:Math.min(...sessionMuscles(c,d).map(m=>R[m].r))})).sort((a,b)=>b.mn-a.mn);if(cands[0]&&cands[0].mn>=75)alt=cands[0]}
+    rows.push({d,code,mn,low,alt,isToday});const use=alt?alt.c:code;extra.push(...planEvents(use,d));planned.push([use,d])}
+  const V=weekVolume(planned);const gaps=Object.keys(MUS).map(m=>({m,v:V[m],tg:MUS_TARGET[m]})).filter(x=>x.v<x.tg*.75).sort((a,b)=>a.v/a.tg-b.v/b.tg);
+  return {rows,V,gaps}}
+const MUS_PICK={chest:['cablefly','pushup'],lats:['pulldown','straightarm'],traps:['dbshrug','facepull'],quads:['legext','gobletsquat'],hams:['legcurl','seatedcurl'],glutes:['hipthrust','abductor'],
+  delt_s:['lateral','cablelateral'],delt_r:['facepull','pecdeckrear'],delt_f:['dbohp'],biceps:['hammer','cablecurl'],triceps:['ropepush','ohext'],calves:['calf','seatedcalf'],abs:['cablecrunch','plank'],lowback:['backext'],adductors:['adductor','copenhagen']};
+function recClass(x){return x.idle?'idle':x.r>=85?'ok':x.r>=60?'mid':'low'}
+function bodySVG(R){const M=(m,shape)=>`<g class="mu ${recClass(R[m])}" data-mu="${m}">${shape}</g>`;
+  const el=(cx,cy,rx,ry,mirror=true)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`+(mirror?`<ellipse cx="${200-cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`:'');
+  const poly=(pts,mirror=true)=>`<polygon points="${pts.map(p=>p.join(',')).join(' ')}"/>`+(mirror?`<polygon points="${pts.map(p=>[200-p[0],p[1]].join(',')).join(' ')}"/>`:'');
+  const outline=`<g class="sil"><circle cx="100" cy="24" r="14"/><rect x="93" y="36" width="14" height="12" rx="3"/><path d="M68,52 Q100,44 132,52 L141,70 L134,170 L137,198 L63,198 L66,170 L59,70 Z"/>${el(52,102,10,24)}${el(46,148,8,25)}${el(44,178,6,6)}${el(86,238,16,44)}${el(86,302,11,33)}${el(88,338,10,5)}</g>`;
+  const front=outline+M('delt_s',el(54,68,7,12))+M('delt_f',el(66,66,9,12))+M('chest',el(85,84,16,12))+M('biceps',el(52,104,7,16))+M('abs',`<rect x="89" y="100" width="22" height="66" rx="7"/>`)+M('quads',el(83,236,12,36))+M('adductors',el(97,214,4.5,20));
+  const back=outline+M('traps',poly([[100,40],[122,56],[112,70],[100,104],[88,70],[78,56]],false))+M('delt_r',el(61,67,10,12))+M('triceps',el(52,105,7,16))+M('lats',poly([[76,78],[94,92],[96,150],[84,146],[71,104]]))+M('lowback',`<rect x="90" y="140" width="20" height="34" rx="7"/>`)+M('glutes',el(87,197,14,13))+M('hams',el(86,244,12,32))+M('calves',el(86,300,9,23));
+  return `<svg class="body" viewBox="0 0 420 366" role="img" aria-label="แผนที่การฟื้นตัวของกล้ามเนื้อ"><g>${front}</g><g transform="translate(220,0)">${back}</g><text x="100" y="362" text-anchor="middle">ด้านหน้า</text><text x="320" y="362" text-anchor="middle">ด้านหลัง</text></svg>`}
+function musInfo(m,R){const x=R[m];return `<b>${MUS[m][0]}</b> · ${x.idle?'ไม่ได้ใช้งานช่วงนี้ (พร้อม)':`ฟื้นตัว <b class="num">${x.r}%</b>${x.h?` · พร้อม (85%) อีก ~${x.h} ชม.`:' · พร้อมแล้ว'}`}`}
+function muscleCard(){const R=recoveryAt(Date.now());S.R=R;const worked=Object.keys(MUS).filter(m=>!R[m].idle).sort((a,b)=>R[a].r-R[b].r);
+  const wp=weekPlan();
+  const rows=wp.rows.map(r=>{const P=PROGRAM[r.code];const dl=`${TH_D[dow(r.d)]} ${sd(r.d)}${r.d===today()?' · วันนี้':''}`;
+    if(r.done)return `<div class="wrow"><span class="wd">${dl}</span><span><span class="pill good">เล่นแล้ว</span></span></div>`;
+    if(!r.code||r.code==='REST')return `<div class="wrow"><span class="wd">${dl}</span><span class="muted small">พัก${wp.gaps.length&&dow(r.d)===6?` · ถ้าว่าง เสริม ${wp.gaps.slice(0,2).map(g=>MUS[g.m][0]).join(', ')} 20 นาที`:''}</span></div>`;
+    if(r.code==='Z2')return `<div class="wrow"><span class="wd">${dl}</span><span><span class="disc green"></span> Zone 2 cardio</span></div>`;
+    const st=r.mn>=80?['good','พร้อม']:r.mn>=60?['warn','ฟื้นไม่เต็ม']:['bad','ยังล้า'];
+    return `<div class="wrow"><span class="wd">${dl}</span><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="pill ${st[0]}">${st[1]} ${r.mn}%</span>
+      ${r.alt?`<br><span class="small">แนะนำสลับเป็น <b>${PROGRAM[r.alt.c].name}</b> (${r.alt.mn}%) หรือ Zone 2</span>`:r.low.length?`<br><span class="small muted">${r.low.map(m=>MUS[m][0]).join(', ')} ยังไม่เต็ม · ลด 1 เซ็ตหรือใช้ RIR 2–3</span>`:''}</span></div>`}).join('');
+  const gapTxt=wp.gaps.slice(0,5).map(g=>{const ids=(MUS_PICK[g.m]||[]).filter(id=>EX[id]);return `<div class="wrow"><span class="wd">${MUS[g.m][0]}</span><span><span class="num">${f1(g.v)}</span>/${g.tg} เซ็ต${ids.length?` · เพิ่ม ${ids.map(id=>esc(EX[id].n)).join(' หรือ ')}`:''}</span></div>`}).join('');
+  return `<section class="card mus"><div class="spread"><h2>กล้ามเนื้อ & การฟื้นตัว</h2><span class="small muted">ตอนนี้</span></div>
+    ${bodySVG(R)}
+    <div class="row small"><span><i class="lg ok"></i>พร้อม ≥85%</span><span><i class="lg mid"></i>กำลังฟื้น 60–84%</span><span><i class="lg low"></i>ล้า &lt;60%</span><span><i class="lg idle"></i>ไม่ได้ใช้</span></div>
+    <p class="small" id="muInfo">${worked.length?musInfo(worked[0],R):'ยังไม่มีการเล่นใน 2 สัปดาห์ล่าสุด แตะกล้ามเนื้อเพื่อดูรายละเอียด'}</p>
+    ${worked.length?`<div class="chips">${worked.slice(0,8).map(m=>`<button data-muq="${m}">${MUS[m][0]} <span>${R[m].r}%</span></button>`).join('')}</div>`:''}
+    <h3>แผนวันที่เหลือของสัปดาห์</h3><div class="wlist">${rows}</div>
+    ${gapTxt?`<h3>ยังขาดปริมาณสัปดาห์นี้ (รวมที่วางแผนไว้)</h3><div class="wlist">${gapTxt}</div>`:'<p class="ok small">ปริมาณต่อกล้ามเนื้อสัปดาห์นี้ครบตามเป้าแล้ว ✓</p>'}
+    <details><summary>ปริมาณเซ็ตต่อกล้ามเนื้อ สัปดาห์นี้</summary><div class="wlist" style="margin-top:8px">${Object.keys(MUS).map(m=>{const v=wp.V[m],tg=MUS_TARGET[m];return `<div class="vbar"><span>${MUS[m][0]}</span><div class="track"><div class="fill ${v>=tg?'good':''}" style="width:${Math.min(100,v/tg*100)}%"></div></div><span class="num">${f1(v)}/${tg}</span></div>`}).join('')}</div></details>
+    <p class="small muted">โมเดลประมาณการ: เซ็ตที่ทำเสร็จ × สัดส่วนที่กล้ามเนื้อทำงาน ฟื้นแบบ exponential กล้ามใหญ่ τ≈${Math.round(30*ageF())} ชม. กล้ามเล็ก ≈${Math.round(24*ageF())} ชม. (ปรับตามอายุ) · เซ็ตต่อสัปดาห์นับท่าหลัก 1 ท่ารอง 0.5 · ใช้ความรู้สึกจริงประกอบด้วย</p></section>`}
 function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const ma=maAt(ws,tIdx(S.date));
   const code=sessionFor(S.date);const P=code&&PROGRAM[code];
   let train;
@@ -1148,7 +1238,8 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
     <div class="grid2"><div class="field"><label for="wIn">น้ำหนัก (kg) ตอนเช้า</label><input id="wIn" inputmode="decimal" data-body="weight" value="${D.weight??''}" placeholder="เช่น 82.0"></div>
     <div class="field"><label for="waistIn">รอบเอว (cm) ระดับสะดือ</label><input id="waistIn" inputmode="decimal" data-body="waist" value="${D.waist??''}" placeholder="สัปดาห์ละครั้ง"></div></div>
     <p class="small muted" id="maTxt">${ma?`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`:'ชั่งหลังตื่นนอน เข้าห้องน้ำแล้ว ก่อนกินอะไร'}</p></section>
-  <section class="card"><div class="spread"><h2>เวทวันนี้</h2>${P&&code!=='Z2'&&code!=='REST'?'<button class="linkbtn" data-go="train">เปิดโปรแกรม ›</button>':''}</div>${train}</section>`}
+  <section class="card"><div class="spread"><h2>เวทวันนี้</h2>${P&&code!=='Z2'&&code!=='REST'?'<button class="linkbtn" data-go="train">เปิดโปรแกรม ›</button>':''}</div>${train}</section>
+  ${muscleCard()}`}
 
 function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';const P=PROGRAM[code];
   const chips=CHIPS.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k==='REST'?'พัก':k}</b><span>${PROGRAM[k].wd} ${k==='REST'?'ไม่เล่นวันนี้':PROGRAM[k].name}</span></button>`).join('');
@@ -1534,6 +1625,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.go)go(a.go);
   else if(a.demo)openDemo(a.demo);
   else if(a.sess){S.sess=a.sess;const D=day();const def=WD_SESSION[dow(S.date)]||null;D.session=a.sess===def?null:a.sess;saveDay();render()}
+  else if(a.muq){const el=$('#muInfo');if(el&&S.R)el.innerHTML=musInfo(a.muq,S.R)}
   else if(a.cadd){const D=day();const L=ensureCardioLog(D);L.push({id:uid(),type:a.cadd,min:a.cadd==='hiit'?20:a.cadd==='z2'?45:null,hr:null,kcal:null});saveDay();render();
     requestAnimationFrame(()=>{const el=document.querySelector(`[data-cid="${L[L.length-1].id}"] [data-cf=min]`);if(el)el.scrollIntoView({block:'center'})})}
   else if(a.cdel){const D=day();D.cardioLog=ensureCardioLog(D).filter(x=>x.id!==a.cdel);saveDay();render()}
@@ -1548,7 +1640,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
     const wi=row.querySelector('[data-k=w]'),ri=row.querySelector('[data-k=r]');
     if(!s.done){if(s.w==null){const v=num(wi.placeholder);if(v!=null){s.w=v;wi.value=v}}if(s.r==null){const v=num(ri.placeholder);if(v!=null){s.r=v;ri.value=v}}
       if(s.w==null||s.r==null){(s.w==null?wi:ri).focus();return}}
-    s.done=!s.done;row.classList.toggle('done',s.done);t.setAttribute('aria-pressed',s.done);saveDay();if(s.done)startRest(ex.rest,ex.n,ex.id)}
+    s.done=!s.done;if(s.done)s.t=Date.now();row.classList.toggle('done',s.done);t.setAttribute('aria-pressed',s.done);saveDay();if(s.done)startRest(ex.rest,ex.n,ex.id)}
   else if(a.addset){const D=day();const mine=D.sets.filter(s=>s.ex===a.addset);const n=Math.max(EX[a.addset].sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
     D.sets.push({ex:a.addset,i:n,w:null,r:null,done:false});saveDay();render()}
   else if(a.pc!=null){const o=S.pcombos&&S.pcombos[+a.pc];if(o){addFoods(o.parts.map(x=>mealFrom(x.it,x.q)));render();scrollToEdit()}}
@@ -1578,6 +1670,7 @@ function ensureBase(m){if(!m.qty)m.qty=1;if(!m.base)m.base={kcal:(m.kcal||0)/m.q
 function setQty(m,q){ensureBase(m);m.qty=q;m.kcal=Math.round(m.base.kcal*q);m.p=+(m.base.p*q).toFixed(1);m.c=+(m.base.c*q).toFixed(1);m.f=+(m.base.f*q).toFixed(1)}
 function addMeal(m,noSave){const D=day();D.meals.push({id:uid(),slot:S.slot,name:m.name,kcal:+m.kcal||0,p:+m.p||0,c:+m.c||0,f:+m.f||0,src:m.src});if(!noSave){saveDay();if(S.view!=='food'||m.src!=='preset')render();else refreshFoodHead()}}
 function refreshFoodHead(){const y=window.scrollY;render();window.scrollTo(0,y)}
+app.addEventListener('click',e=>{const g=e.target.closest('.body [data-mu]');if(!g||!S.R)return;const el=$('#muInfo');if(el)el.innerHTML=musInfo(g.dataset.mu,S.R);document.querySelectorAll('.body .sel').forEach(x=>x.classList.remove('sel'));g.classList.add('sel')});
 app.addEventListener('submit',e=>{if(e.target.id==='quick'){e.preventDefault();submitText()}});
 
 app.addEventListener('input',e=>{const t=e.target;const D=day();
@@ -1653,7 +1746,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='11 · 3 ธ.ค. 2026';
+const APP_VERSION='12 · 3 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
