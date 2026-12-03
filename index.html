@@ -170,6 +170,7 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .sheet h3{margin-top:6px}
 .eqb{font-weight:600;font-size:11px;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 6px;white-space:nowrap}
 .sheet .in>*{flex-shrink:0}
+.prot{border-color:var(--good)}.sg .sk{white-space:nowrap}.sg .sk small{font-size:12px;color:var(--muted);margin-left:1px}
 .eqf{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex-shrink:0}.eqf .chipbtn{flex:none}
 #exq{width:100%}.ok b{font-family:var(--display);font-size:16px}
 .photo{justify-content:flex-start;text-align:left;padding:14px 16px}
@@ -758,7 +759,22 @@ const FOODDB=[
 ['มายองเนส','1 ช้อนโต๊ะ',95,0.1,0.1,10.5,'มายอง'],
 ['เนย','1 ช้อนชา',36,0,0,4,''],
 ['น้ำผึ้ง','1 ช้อนโต๊ะ',64,0,17,0,''],
-['นมข้นหวาน','1 ช้อนโต๊ะ',60,1.5,10,1.5,'ครีมเทียม']
+['นมข้นหวาน','1 ช้อนโต๊ะ',60,1.5,10,1.5,'ครีมเทียม'],
+['ข้าวกล้องอกไก่ย่าง (กล่องคลีน)','1 กล่อง',420,38,45,9,'อาหารคลีน|ข้าวอกไก่|กล่องคลีน'],
+['ยำอกไก่','1 จาน',220,30,10,6,''],
+['ไก่ย่างอก ไม่หนัง','1 ชิ้น ~120 g',190,36,0,4,'อกไก่ย่างไม่หนัง'],
+['สุกี้น้ำอกไก่ ไม่ใส่วุ้นเส้น','1 ชาม',220,30,12,5,'สุกี้อกไก่'],
+['ปลาหมึกย่าง','1 ไม้ ~80 g',90,15,3,1.5,'หมึกย่าง|ปลาหมึก'],
+['ปลาดอลลี่นึ่ง/ย่าง','100 g',90,17,0,2,'ดอลลี่|ปลาดอลลี่',100],
+['กุ้งลวก','10 ตัว ~100 g',99,24,0.2,0.3,'กุ้งเผา'],
+['ต้มจืดเต้าหู้ไข่ หมูสับ','1 ถ้วย',180,16,6,10,'เต้าหู้ไข่'],
+['คอตเทจชีส','100 g',98,11,3.4,4.3,'cottage',100],
+['นมโปรตีนสูง พร้อมดื่ม','1 กล่อง',150,20,10,3,'นมโปรตีน'],
+['ไข่ขาวต้ม 3 ฟอง + ไข่ต้ม 1 ฟอง','1 ชุด',126,17,1,5,'ไข่ขาว 3'],
+['เต้าหู้หมูสับนึ่ง','1 จาน',200,20,5,11,''],
+['ปลาทูน่าสลัด','1 จาน',220,28,8,8,'สลัดทูน่า'],
+['หมูสันในย่าง','1 จาน ~120 g',190,30,2,7,'หมูย่างสันใน'],
+['ไก่ฉีกผัดพริกไทยดำ (อก)','1 จาน ไม่รวมข้าว',230,32,6,9,'อกไก่ผัด']
 ];
 const FOOD=FOODDB.map(([name,portion,kcal,p,c,f,al,g])=>({name,portion,kcal,p,c,f,g:g||null,keys:[name,...(al?al.split('|'):[])].map(normQ).filter(k=>k.length>=2)}));
 function normQ(x){return String(x||'').toLowerCase().replace(/[\s\-_.,()\/]+/g,'')}
@@ -1075,6 +1091,7 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
   <section class="card"><div class="spread"><h2>พลังงานวันนี้</h2><span class="pill ${left<0?'bad':''}">${left>=0?'เหลือ '+Math.round(left):'เกิน '+Math.round(-left)} kcal</span></div>
     <div class="big" id="kcalBig">${Math.round(tot.kcal)}<small>/ ${T.kcal} kcal</small></div>
     ${meter('Protein',tot.p,T.protein,'g','protein')}${meter('Carb',tot.c,T.carb,'g')}${meter('Fat',tot.f,T.fat,'g')}
+    ${(()=>{const pl=proteinPlan();if(pl.pLeft<=0)return '';const c=proteinCombos(pl)[0];return c?`<p class="small muted">ขาดโปรตีน ${Math.round(pl.pLeft)} g · ลอง <b>${c.parts.map(x=>esc(x.it.name)+(x.q>1?' ×'+x.q:'')).join(' + ')}</b> (${Math.round(c.p)} g · ${c.k} kcal)</p>`:''})()}
     <button class="btn ghost" data-go="food">+ บันทึกอาหาร / ถ่ายรูป</button></section>
   ${(()=>{const c=cardioDay(S.date),w=cardioWeek(weekStart(S.date));return `<section class="card"><div class="spread"><h2>Cardio</h2><button class="linkbtn" data-go="train">+ บันทึก ›</button></div>
     <div class="spread"><span>วันนี้ <b class="num">${c.min}</b> นาที${c.kcal?` · เผา ~<b class="num">${c.kcal}</b> kcal`:''}</span><span class="small muted">สัปดาห์นี้ ${w.min}/150 นาที</span></div>
@@ -1148,6 +1165,53 @@ function cardioCard(D,main){const L=cardioEntries(D);const hrmax=Math.round(208-
   <div class="row"><button class="chipbtn" data-cadd="z2">+ เดิน Zone 2</button><button class="chipbtn" data-cadd="hiit">+ HIIT</button><button class="chipbtn" data-cadd="other">+ อื่นๆ</button></div>
   <p class="small muted">kcal = MET × 3.5 × น้ำหนัก ÷ 200 × นาที · โหมด A: ไม่บวกเข้าเป้าอาหาร (ตัวคูณกิจกรรมรวม cardio ไว้แล้ว)</p></section>`}
 
+/* ---------- protein recommender: based on current weight, today's intake and timing ---------- */
+function mealsLeftNow(date){if(date!==today())return 1;const h=new Date().getHours();return h<10?4:h<14?3:h<17?2:1}
+function proteinPlan(date=S.date){const T=targets(),tot=totals(day(date));const w=T.w;
+  const perMeal=Math.round(0.4*w);const pLeft=Math.max(0,T.protein-tot.p);const kLeft=T.kcal-tot.kcal;const n=mealsLeftNow(date);
+  const pT=pLeft<=0?0:Math.max(Math.min(pLeft,perMeal),Math.round(pLeft/n));const kT=Math.max(150,Math.round(Math.max(0,kLeft)/n*1.15));
+  const lifted=(day(date).sets||[]).some(s=>s.done);const hr=new Date().getHours();
+  return {T,tot,w,perMeal,pLeft,kLeft,n,pT,kT,lifted,late:date===today()&&hr>=19}}
+const BFAST_RE=/ไข่|นม|โยเกิร์ต|เวย์|โปรตีน|โจ๊ก|ข้าวต้ม|ขนมปัง|โอ๊ต|อกไก่พร้อมทาน|ซุปไก่|คอตเทจ|เต้าหู้|แซนด์วิช|กล้วย/;
+const SNACK_RE=/ไข่|นม|โยเกิร์ต|เวย์|โปรตีน|อกไก่พร้อมทาน|ซุปไก่|คอตเทจ|ปลาหมึก|ทูน่า|ถั่ว|อัลมอนด์|เนยถั่ว/;
+function proteinPool(){const all=[...myList(),...FOOD];const seen=new Set();
+  return all.filter(it=>{const k=normQ(it.name);const sig=Math.round(it.p)+'/'+Math.round(it.kcal);if(seen.has(k)||seen.has(sig))return false;seen.add(k);seen.add(sig);
+    return it.kcal>0&&(it.p*4/it.kcal>=0.28||it.p>=20)&&!/เบียร์|ไวน์|เหล้า/.test(it.name)})}
+const byName=n=>FOOD.find(x=>x.name===n);
+function proteinCombos(pl){if(pl.pT<=0)return [];const slot=S.slot;const main=slot==='l'||slot==='d';
+  let pool=proteinPool();if(slot==='b')pool=pool.filter(it=>BFAST_RE.test(it.name)||it.mine);if(slot==='s')pool=pool.filter(it=>(SNACK_RE.test(it.name)||it.mine)&&it.kcal<=300);
+  const units=[];for(const it of pool){units.push({it,q:1});if(it.kcal<=130&&it.p>=5&&it.g==null)units.push({it,q:2})}
+  const bases=(main?['ข้าวกล้อง','ข้าวสวย']:slot==='b'?['ขนมปังโฮลวีต','ข้าวโอ๊ต','กล้วยหอม']:[]).map(byName).filter(Boolean).map(it=>({it,q:main&&/ข้าว/.test(it.name)?2:it.name==='ขนมปังโฮลวีต'?2:1,base:true}));
+  const kIdeal=slot==='s'?Math.min(pl.kT,250):pl.late?Math.min(pl.kT,400):Math.min(pl.kT,main?650:450)*.85;
+  const opts=[];const add=parts=>{const k=parts.reduce((a,x)=>a+x.it.kcal*x.q,0),pr=parts.reduce((a,x)=>a+x.it.p*x.q,0),f=parts.reduce((a,x)=>a+x.it.f*x.q,0);
+    const short=Math.max(0,pl.pT-pr),over=Math.max(0,k-pl.kT),excessP=Math.max(0,pr-pl.pT-12);
+    let fit=short*(main?3:5)+over*.15+excessP*1.2+Math.abs(k-kIdeal)*.03+f*.15;
+    if(main&&parts.some(x=>/เวย์|โปรตีน|นม/.test(x.it.name)))fit+=pl.lifted?3:8;
+    if(parts.some(x=>x.it.mine))fit-=6;if(pl.late&&!main&&parts.some(x=>/โยเกิร์ต|นม|คอตเทจ|ไข่/.test(x.it.name)))fit-=4;if(pl.lifted&&parts.some(x=>/เวย์|โปรตีน|นม/.test(x.it.name)))fit-=3;
+    opts.push({parts,k:Math.round(k),p:+pr.toFixed(1),fit})};
+  const SUPP=/เวย์|โปรตีน|นม|โยเกิร์ต|คอตเทจ|ซุปไก่|ไข่ขาวต้ม 3/,SIDE=/^ไข่ต้ม$|^ไข่ดาว$|^ไข่ขาวต้ม$|เวย์|นมโปรตีน|นมจืดพร่อง|ซุปไก่|โปรตีนเชค/,FULL=/ข้าว|ก๋วยเตี๋ยว|สุกี้|บะหมี่|เส้น|กล่อง|โจ๊ก/;
+  if(main){const dishes=units.filter(u=>u.q===1&&!SUPP.test(u.it.name)),sides=units.filter(u=>SIDE.test(u.it.name));
+    for(const d of dishes){const full=FULL.test(d.it.name);
+      if(full){add([d]);for(const sd of sides)add([d,sd])}
+      else for(const b of bases){add([d,b]);for(const sd of sides)add([d,b,sd]);
+        for(const d2 of dishes)if(d2!==d&&!FULL.test(d2.it.name)&&d.it.name<d2.it.name)add([d,d2,b])}}}
+  else{for(const u of units){add([u]);for(const b of bases)if(u.it.kcal<350)add([u,b])}
+    for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++){if(units[i].it===units[j].it)continue;if(units[i].it.kcal+units[j].it.kcal>pl.kT*1.3)continue;add([units[i],units[j]])}}
+  opts.sort((a,b)=>a.fit-b.fit);const out=[],used=new Set();
+  for(const o of opts){const prot=o.parts.filter(x=>!x.base);const mainIt=prot.reduce((a,x)=>x.it.p*x.q>a.it.p*a.q?x:a,prot[0]).it.name;
+    if(prot.some(x=>used.has(x.it.name)))continue;prot.forEach(x=>used.add(x.it.name));out.push(o);if(out.length>=5)break}
+  return out}
+function proteinCard(){const pl=proteinPlan();const pct=Math.min(100,pl.tot.p/pl.T.protein*100);
+  let head;if(pl.pLeft<=0)head=`<p class="ok">ถึงเป้าโปรตีนวันนี้แล้ว ✓ (${Math.round(pl.tot.p)}/${pl.T.protein} g)</p>`;
+  else head=`<p class="small">เหลือโปรตีน <b class="num">${Math.round(pl.pLeft)}</b> g · kcal เหลือ <b class="num">${Math.max(0,Math.round(pl.kLeft))}</b>${S.date===today()&&pl.n>1?` · อีกประมาณ ${pl.n} มื้อ`:''}</p>
+    <p class="small muted">มื้อนี้ควรได้ ~<b>${pl.pT} g</b> ภายใน ~${pl.kT} kcal · เกณฑ์ต่อมื้อ 0.4 g/kg × ${f1(pl.w)} kg = ${pl.perMeal} g (อายุ 40+ ต้องการต่อมื้อสูงกว่าคนหนุ่ม)</p>`;
+  const combos=proteinCombos(pl);S.pcombos=combos;
+  const ctx=[pl.lifted?'หลังเล่นเวทวันนี้':'',pl.late?'มื้อดึก เน้นย่อยช้า':''].filter(Boolean).join(' · ');
+  const list=combos.map((o,i)=>`<button class="sg pc" data-pc="${i}"><span class="sn">${o.parts.map(x=>esc(x.it.name)+(x.q>1?' ×'+x.q:'')).join(' + ')}${o.parts.some(x=>x.it.mine)?' <i>ของฉัน</i>':''}<small>P ${f1(o.p)} g · ${o.k} kcal · ${f1(o.p*4/o.k*100)}% kcal จากโปรตีน</small></span><span class="sk">${Math.round(o.p)}<small>g</small></span></button>`).join('');
+  return `<section class="card prot"><div class="spread"><h2>แนะนำเมนูโปรตีน · ${SLOTS[S.slot]}</h2>${ctx?`<span class="pill">${ctx}</span>`:''}</div>
+    <div class="track"><div class="fill ${pct>=90?'good':''}" style="width:${pct}%"></div></div>${head}
+    ${list?`<div class="sugg">${list}</div><p class="small muted">แตะเพื่อบันทึกเข้ามื้อที่เลือก แล้วแก้ปริมาณได้ · คำนวณจากเป้า ${S.profile.ppk} g/kg และ kcal ที่เหลือ</p>`:''}
+    <details><summary>รายการโปรตีนสูงทั้งหมด</summary><div class="sugg" style="margin-top:8px">${proteinPool().sort((a,b)=>b.p/b.kcal-a.p/a.kcal).slice(0,30).map((it,i)=>`<button class="sg" data-pall="${esc(it.name)}"><span class="sn">${esc(it.name)}<small>${esc(it.portion)} · ${it.kcal} kcal · ${f1(it.p*4/it.kcal*100)}% จากโปรตีน</small></span><span class="sk">${f1(it.p)}<small>g</small></span></button>`).join('')}</div></details></section>`}
 function viewFood(){const D=day(),T=targets(),tot=totals(D);
   const mine=jobs.filter(j=>j.date===S.date);
   const quick=`<form class="quick" id="quick"><input id="aiHint" type="text" autocomplete="off" autocorrect="off" enterkeyhint="done" aria-label="พิมพ์เมนูอาหาร" aria-controls="sugg" placeholder="พิมพ์เมนู เช่น กะเพราหมูสับ ไข่ดาว"><button class="btn" type="submit">เพิ่ม</button></form>
@@ -1164,6 +1228,7 @@ function viewFood(){const D=day(),T=targets(),tot=totals(D);
   <section class="card"><div class="spread"><h2>${Math.round(tot.kcal)} / ${T.kcal} kcal</h2><span class="pill ${tot.p>=T.protein*.9?'good':''}">Protein ${Math.round(tot.p)}/${T.protein} g</span></div>
     <div class="row"><span class="small muted">บันทึกเข้ามื้อ</span><div style="flex:1;min-width:120px">${slotSel}</div></div></section>
   <section class="card"><h2>เพิ่มอาหาร</h2>${ai}${msg}</section>
+  ${proteinCard()}
   <section class="card"><div class="spread"><h2>รายการวันนี้</h2><span class="small muted">แตะรายการเพื่อแก้</span></div>${pend}${meals||(pend?'':'<div class="empty">ยังไม่มีรายการ พิมพ์ชื่อเมนูหรือแตะเมนูด้านบน</div>')}</section>
   <section class="card"><h2>กรอกเอง</h2><p class="small muted">ฐานข้อมูลในแอปมี ${FOOD.length} เมนู ค่าโดยประมาณต่อ 1 ที่ · เมนูที่คุณแก้ตัวเลข แอปจะจำไว้ใช้ครั้งต่อไป (${Object.keys(MYFOODS).length} เมนู)</p>
     <details><summary>กรอกเองทั้งหมด</summary><div class="draft" style="margin-top:10px">
@@ -1430,6 +1495,8 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
     s.done=!s.done;row.classList.toggle('done',s.done);t.setAttribute('aria-pressed',s.done);saveDay();if(s.done)startRest(ex.rest,ex.n,ex.id)}
   else if(a.addset){const D=day();const mine=D.sets.filter(s=>s.ex===a.addset);const n=Math.max(EX[a.addset].sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
     D.sets.push({ex:a.addset,i:n,w:null,r:null,done:false});saveDay();render()}
+  else if(a.pc!=null){const o=S.pcombos&&S.pcombos[+a.pc];if(o){addFoods(o.parts.map(x=>mealFrom(x.it,x.q)));render();scrollToEdit()}}
+  else if(a.pall){const it=proteinPool().find(x=>x.name===a.pall);if(it){addFoods([mealFrom(it)]);render();scrollToEdit()}}
   else if(a.qf!=null){const it=S.quick&&S.quick[+a.qf];if(it){addFoods([mealFrom(it)]);render();scrollToEdit()}}
   else if(a.sg!=null){const el=$('#sugg');const it=el&&el._list&&el._list[+a.sg];if(it){const {qty,grams}=parseQty($('#aiHint').value);$('#aiHint').value='';blurInput();addFoods([mealFrom(it,qty,grams)]);render();scrollToEdit()}}
   else if(a.sgmulti){const el=$('#sugg');const L=el&&el._multi;if(L){$('#aiHint').value='';blurInput();addFoods(L.map(it=>mealFrom(it)));render();scrollToEdit()}}
@@ -1472,7 +1539,7 @@ app.addEventListener('input',e=>{const t=e.target;const D=day();
     saveDay();const el=document.getElementById('k-'+m.id);if(el)el.textContent=Math.round(m.kcal)}}
 });
 app.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='slot'){S.slot=t.value;const b=$('#aiAdd');if(b)b.textContent='บันทึกเข้า'+SLOTS[S.slot]}
+  if(t.id==='slot'){S.slot=t.value;render()}
   else if(t.dataset.cf==='type'){const D=day();const row=t.closest('[data-cid]');const x=ensureCardioLog(D).find(q=>q.id===row.dataset.cid);if(x){x.type=t.value;saveDay();render()}}
   else if(t.id==='e1sel'){S.e1rmEx=t.value;render()}
   else if(t.id==='photo'){const f=t.files&&t.files[0];if(f&&sample){const h=$('#aiHint');const hint=(h&&h.value||'').trim();if(h)h.value='';t.value='';queueAI(f,hint)}}
@@ -1530,7 +1597,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='9 · 2 ธ.ค. 2026';
+const APP_VERSION='10 · 3 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
