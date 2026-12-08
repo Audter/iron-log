@@ -375,6 +375,17 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .wslide .btn{background:#fff;color:#1B2A6B;border:0}.wslide .btn.ghost{background:rgba(255,255,255,.15);color:#fff}
 @media (prefers-reduced-motion: reduce){.anim *,.wslide *,.wrapbg,.wrapbanner,.ringstar,.flame{animation:none!important;transition:none!important}}
 .nofx .anim *,.nofx .wslide *{animation:none!important}
+
+.hkgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.hkgrid>div{display:flex;flex-direction:column;align-items:center;background:var(--sunk);border-radius:12px;padding:8px 2px;min-width:0}
+.hkgrid b{font-family:var(--display);font-size:19px;line-height:1.15}.hkgrid .small{font-size:10.5px;line-height:1.2}.hki{font-size:16px}
+.bad-t{color:var(--bad);font-weight:600}.hkwarn{background:var(--warn-soft);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:13px;margin:0}
+.hkm{position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+.hkbox{background:var(--surface);color:var(--ink);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:10px;cursor:auto;max-height:85vh;overflow:auto;animation:rise .3s both}
+.hkbox h2{margin:0}.hkbox textarea{width:100%;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--sunk);color:var(--ink)}
+.hkt{width:100%;border-collapse:collapse;font-size:14px}.hkt td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.hkt td:first-child{color:var(--muted);width:38%}
+.hkguide{border-top:1px solid var(--line);padding-top:8px}.hkguide summary{cursor:pointer;font-weight:600;font-size:14px}.hkguide ol{padding-left:1.2em;font-size:13.5px;line-height:1.55;margin:8px 0}
+.hkguide pre{background:var(--sunk);border-radius:8px;padding:8px;font-size:12px;white-space:pre-wrap;margin:6px 0}.hkguide code{font-size:12px}
 </style>
 </head>
 <body>
@@ -1315,7 +1326,7 @@ const EX_MUS={deadlift:{hams:.8,glutes:.9,lowback:1,traps:.5,quads:.4},trapbar:{
   plank:{abs:1},sideplank:{abs:1},copenhagen:{adductors:1,abs:.4},stepup:{quads:.9,glutes:.8},kbgoblet:{quads:1,glutes:.6,adductors:.4},bss:{quads:1,glutes:.8,adductors:.3}};
 const exMus=id=>EX_MUS[id]||GROUP_MUS[GROUP_OF[id]]||{};
 const ageF=()=>1+Math.max(0,(S.profile.age||40)-30)*0.01;
-const musTau=m=>(MUS[m][1]==='L'?30:24)*ageF()*3600e3;
+const musTau=m=>(MUS[m][1]==='L'?30:24)*ageF()*(typeof readyF==='function'?readyF():1)*3600e3;
 const musCap=m=>MUS[m][1]==='L'?12:8;
 const dayAt=(d,h=12,mi=30)=>new Date(`${d}T${pad(h)}:${pad(mi)}:00`).getTime();
 function loadEvents(extra=[]){const ev=[];const from=tIdx(today())-14;
@@ -1393,7 +1404,7 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
     <p class="small">แอปบน Home Screen เก็บข้อมูลแยกจาก Safari ถ้าเคย Export ไว้ (เช่น ใน Google Drive) นำเข้าได้เลย</p>
     <div class="row"><label class="btn" for="impFile2">Import JSON</label><input type="file" id="impFile2" hidden></div>
     <p class="small" id="bkStat2" role="status"></p></section>`;
-  return `${header()}${welcome}${wrapBanner()}${ringCard()}
+  return `${header()}${welcome}${wrapBanner()}${ringCard()}${healthMini()}
   <section class="card"><div class="spread"><h2>พลังงานวันนี้</h2><span class="pill ${left<0?'bad':''}">${left>=0?'เหลือ '+Math.round(left):'เกิน '+Math.round(-left)} kcal</span></div>
     <div class="big" id="kcalBig">${cu(Math.round(tot.kcal))}<small>/ ${T.kcal} kcal</small></div>
     ${meter('Protein',tot.p,T.protein,'g','protein')}${meter('Carb',tot.c,T.carb,'g')}${meter('Fat',tot.f,T.fat,'g')}
@@ -1625,7 +1636,7 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
   const rows=last14.map(d=>({d,v:S.days[d]?totals(S.days[d]).kcal:0}));
   const kChart=logged.length?barChart(rows,T.kcal):'<div class="empty">ยังไม่มีการบันทึกอาหารใน 14 วัน</div>';
   const actOpts=[[1.2,'นั่งทำงาน ไม่ออกกำลัง'],[1.375,'เบา 1–3 วัน/สป.'],[1.55,'ปานกลาง 3–5 วัน/สป.'],[1.725,'หนัก 6–7 วัน/สป.']];
-  return `${header()}${wrappedCard()}${kpi}${heatCard()}${badgeCard()}${rec}
+  return `${header()}${wrappedCard()}${kpi}${healthCard()}${heatCard()}${badgeCard()}${rec}
   <section class="card"><div class="spread"><h2>น้ำหนัก</h2><span class="small muted">90 วันล่าสุด</span></div>${wChart}</section>
   <section class="card"><div class="spread"><h2>แรง (e1RM)</h2>${liftsWith.length?`<div style="min-width:0;max-width:60%"><select id="e1sel" aria-label="เลือกท่า">${liftsWith.map(id=>`<option value="${id}" ${id===sel?'selected':''}>${EX[id].n}</option>`).join('')}</select></div>`:''}</div>
     ${eChart}<p class="formula">e1RM = w × (1 + reps/30)  · Epley, ใช้เฉพาะเซ็ต ≤ 12 reps</p>
@@ -2017,6 +2028,113 @@ async function shareWrapped(ym){const st=monthStats(ym);const c=document.createE
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function afterRender(anim){if(anim)countUp($('#app'));animRings();if(S.view==='today'||S.view==='progress')checkBadges()}
 
+/* ---------- Apple Health bridge (via iOS Shortcuts + clipboard) ---------- */
+const HK_TYPES=[[/table\s*tennis|ปิงปอง/i,'tabletennis'],[/strength|weight|functional|core|cross\s*training|เวท|ความแข็งแรง/i,null],[/hik|เดินป่า/i,'hiking'],[/walk|เดิน/i,'z2'],
+  [/run|วิ่ง/i,'run'],[/cycl|bike|ปั่น/i,'bike'],[/ellip/i,'elliptical'],[/swim|ว่าย/i,'swim'],[/row|พาย/i,'rowing'],[/stair|บันได/i,'stairs'],[/hiit|interval/i,'hiit'],
+  [/jump|เชือก/i,'jumprope'],[/badminton|แบด/i,'badminton'],[/padel/i,'padel'],[/tennis|เทนนิส/i,'tennis'],[/soccer|football|ฟุตบอล/i,'football'],[/basket/i,'basketball'],
+  [/volley/i,'volleyball'],[/golf|กอล์ฟ/i,'golf'],[/box|kick|martial|มวย/i,'muaythai'],[/climb|ปีน/i,'climbing'],[/danc|aerobic|เต้น/i,'dance'],[/yoga|โยคะ/i,'yoga'],[/pilates/i,'pilates']];
+function hkType(name){for(const [re,t] of HK_TYPES)if(re.test(name))return t;return 'other'}
+const hkNums=v=>v==null?[]:(typeof v==='number'?[v]:Array.isArray(v)?v.flatMap(hkNums):(String(v).replace(/,(?=\d{3}\b)/g,'').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number));
+const hkSum=v=>{const a=hkNums(v);return a.length?a.reduce((x,y)=>x+y,0):null};
+const hkFirst=v=>{const a=hkNums(v);return a.length?a[0]:null};
+const hkAvg=v=>{const a=hkNums(v);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+function hkDate(v){if(!v)return today();const s=String(v).trim();let m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;
+  m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m){let y=+m[3];if(y>2400)y-=543;return `${y}-${pad(+m[2])}-${pad(+m[1])}`}return today()}
+function parseHealth(txt){let o=null;const raw=String(txt||'').trim();if(!raw)return null;
+  try{o=JSON.parse(raw)}catch(e){}
+  if(!o||typeof o!=='object'){o={};let k=null;for(const line of raw.split(/\r?\n/)){const m=line.match(/^\s*([a-zA-Z_]+)\s*[=:]\s*(.*)$/);
+    if(m){k=m[1].toLowerCase();o[k]=o[k]!=null?o[k]+'\n'+m[2]:m[2]}else if(k&&line.trim())o[k]+='\n'+line}}
+  const low={};for(const [k,v] of Object.entries(o))low[k.toLowerCase()]=v;o=low;
+  if(!/weight|steps|active|rhr|hrv|sleep|workout/.test(Object.keys(o).join(' ')))return null;
+  let sleep=hkSum(o.sleep);if(sleep!=null){if(sleep>1440)sleep/=3600;else if(sleep>24)sleep/=60}
+  let wt=hkFirst(o.weight);if(wt!=null&&wt>140&&wt<400)wt=wt*KG_LB;
+  const W=[];const wl=Array.isArray(o.workouts||o.workout)?(o.workouts||o.workout):String(o.workouts||o.workout||'').split(/\r?\n|;/);
+  for(const w of wl){if(!w)continue;let name,min,kcal;if(typeof w==='object'){name=w.name||w.type;min=hkFirst(w.min||w.duration);kcal=hkFirst(w.kcal||w.energy)}
+    else{const p=String(w).split('|').map(x=>x.trim());name=p[0];min=hkFirst(p[1]);kcal=hkFirst(p[2])}
+    if(!name||!min)continue;if(min>300)min=min/60;W.push({name,min:Math.round(min),kcal:kcal?Math.round(kcal):null,type:hkType(name)})}
+  const r=(v,d=0)=>v==null||!isFinite(v)?null:+v.toFixed(d);
+  return {date:hkDate(o.date),weight:r(wt,1),steps:r(hkSum(o.steps)),active:r(hkSum(o.active||o.activeenergy)),rhr:r(hkAvg(o.rhr||o.restinghr)),hrv:r(hkAvg(o.hrv)),sleep:r(sleep,1),workouts:W}}
+function hkBaseline(key,date){const t=tIdx(date);const v=[];for(let i=1;i<=14;i++){const H=(S.days[fromIdx(t-i)]||{}).health;if(H&&H[key]!=null)v.push(H[key])}return v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null}
+function readiness(date){const H=(S.days[date]||{}).health;if(!H)return null;let f=1;const notes=[];
+  if(H.sleep!=null){if(H.sleep<5){f+=.25;notes.push(`นอน ${f1(H.sleep)} ชม. (< 5)`)}else if(H.sleep<6){f+=.12;notes.push(`นอน ${f1(H.sleep)} ชม. (< 6)`)}}
+  const rb=hkBaseline('rhr',date),hb=hkBaseline('hrv',date);
+  if(H.rhr!=null&&rb&&H.rhr>=rb+5){f+=.1;notes.push(`ชีพจรขณะพักสูงกว่าปกติ +${Math.round(H.rhr-rb)} bpm`)}
+  if(H.hrv!=null&&hb&&H.hrv<=hb*.8){f+=.1;notes.push(`HRV ต่ำกว่าปกติ ${Math.round((1-H.hrv/hb)*100)}%`)}
+  return {f:Math.min(1.45,f),notes,rb,hb}}
+let _rf={k:null,v:1};
+function readyF(){const k=today()+'|'+JSON.stringify((S.days[today()]||{}).health||null);if(_rf.k!==k){const r=readiness(today());_rf={k,v:r?r.f:1}}return _rf.v}
+function hkApply(h){const D=S.days[h.date]||(S.days[h.date]={kind:'day',date:h.date,weight:null,waist:null,meals:[],sets:[],cardio:null,session:null});
+  const prev=D.health||{};D.health={...prev,at:Date.now()};for(const k of ['steps','active','rhr','hrv','sleep'])if(h[k]!=null)D.health[k]=h[k];
+  const out=[];if(h.weight!=null&&(D.weight==null||D.weightSrc==='health')){D.weight=h.weight;D.weightSrc='health';out.push(`น้ำหนัก ${f1(h.weight)} kg`)}
+  else if(h.weight!=null)out.push(`น้ำหนักจาก Health ${f1(h.weight)} kg (ไม่ทับค่าที่กรอกเอง)`);
+  let added=0,strength=0;for(const w of h.workouts){if(!w.type){strength+=w.min;continue}const L=ensureCardioLog(D);
+    const id='hk-'+w.type+'-'+w.min+'-'+(w.kcal||0);if(L.some(x=>x.id===id||(x.type===w.type&&Math.abs((+x.min||0)-w.min)<=5)))continue;
+    L.push({id,type:w.type,min:w.min,kcal:w.kcal,src:'health'});added++}
+  if(strength)D.health.strengthMin=strength;S.days[h.date]=D;
+  saveDay(h.date);
+  return {out,added}}
+function hkModal(html){let m=$('#hkm');if(!m){m=document.createElement('div');m.id='hkm';m.className='hkm';document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target===m){m.remove();return}const b=e.target.closest('[data-hkm]');if(!b)return;const k=b.dataset.hkm;
+    if(k==='close')m.remove();else if(k==='parse'){const h=parseHealth($('#hkTxt').value);hkPreview(h)}else if(k==='apply'&&S.hkPending){const r=hkApply(S.hkPending);S.hkPending=null;m.remove();
+      toast(`⌚ <b>นำเข้าจาก Health แล้ว</b><br><span class="small">${[...r.out,r.added?`workout ${r.added} รายการ`:''].filter(Boolean).join(' · ')||'อัปเดตข้อมูลสุขภาพ'}</span>`);render()}})}
+  m.innerHTML=`<div class="hkbox" role="dialog" aria-label="Apple Health">${html}</div>`}
+function hkPreview(h){if(!h){hkModal(`<h2>ไม่พบข้อมูล Health</h2><p class="small">วางข้อความที่คำสั่งลัดคัดลอกมา (เช่น <code>weight=81.4</code>) ลงช่องนี้</p>
+    <textarea id="hkTxt" rows="7" placeholder="date=2026-12-08&#10;weight=81.4&#10;steps=8500&#10;active=520&#10;rhr=58&#10;hrv=42&#10;sleep=6.8"></textarea>
+    <div class="row"><button class="btn" data-hkm="parse">ตรวจข้อมูล</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`);return}
+  S.hkPending=h;const rows=[['วันที่',fmtDate(h.date)],['น้ำหนัก',h.weight!=null?f1(h.weight)+' kg':null],['ก้าวเดิน',h.steps!=null?h.steps.toLocaleString('en-US'):null],
+    ['Active energy',h.active!=null?h.active+' kcal':null],['ชีพจรขณะพัก',h.rhr!=null?h.rhr+' bpm':null],['HRV',h.hrv!=null?h.hrv+' ms':null],['การนอน',h.sleep!=null?f1(h.sleep)+' ชม.':null]].filter(r=>r[1]);
+  hkModal(`<h2>⌚ ข้อมูลจาก Apple Health</h2><table class="hkt">${rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}
+    ${h.workouts.map(w=>`<tr><td>Workout</td><td><b>${esc(w.name)}</b> ${w.min} นาที${w.kcal?` · ${w.kcal} kcal`:''}<br><span class="small muted">${w.type?'→ '+CARDIO_TYPES[w.type][0]:'เวท → เก็บเป็นเวลาเท่านั้น (เซ็ตบันทึกในแอปอยู่แล้ว)'}</span></td></tr>`).join('')}</table>
+    <p class="small muted">นำเข้าซ้ำได้ ค่าเดิมของวันเดียวกันจะถูกอัปเดต ไม่บันทึกซ้ำ · น้ำหนักที่กรอกเองจะไม่ถูกทับ</p>
+    <div class="row"><button class="btn" data-hkm="apply">นำเข้า</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`)}
+async function hkImport(){let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}hkPreview(parseHealth(txt))}
+async function hkExport(){const D=day(),t=totals(D);if(!(D.meals||[]).length){toast('ยังไม่มีอาหารที่บันทึกในวันนี้');return}
+  const o={date:S.date,kcal:Math.round(t.kcal),protein:Math.round(t.p),carbs:Math.round(t.c),fat:Math.round(t.f)};const txt=JSON.stringify(o);
+  let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  const sent=D.hkSent;D.hkSent=Date.now();saveDay();
+  if(ok)toast(`📋 <b>คัดลอกแล้ว</b> — เปิดคำสั่งลัด “Iron Log → Health”<br><span class="small">${o.kcal} kcal · P ${o.protein} · C ${o.carbs} · F ${o.fat}${sent?' · ⚠️ วันนี้เคยส่งแล้ว ส่งซ้ำจะซ้ำใน Health':''}</span>`,4200);
+  else hkModal(`<h2>คัดลอกเอง</h2><textarea rows="3" readonly onclick="this.select()">${txt}</textarea><div class="row"><button class="btn" data-hkm="close">ปิด</button></div>`)}
+function healthMini(){const D=day(),H=D.health;if(!H)return '';const r=readiness(S.date);const rb=r&&r.rb,hb=r&&r.hb;
+  const cell=(ic,v,l,sub='')=>v==null?'':`<div><span class="hki">${ic}</span><b class="num">${v}</b><span class="small muted">${l}</span>${sub?`<span class="small ${sub[0]}">${sub[1]}</span>`:''}</div>`;
+  return `<section class="card"><div class="spread"><h2>⌚ Apple Health</h2><button class="btn small ghost" data-hk="import">อัปเดต</button></div>
+    <div class="hkgrid">${cell('👣',H.steps!=null?cu(H.steps):null,'ก้าว')}${cell('🔥',H.active!=null?cu(H.active):null,'active kcal')}
+    ${cell('😴',H.sleep!=null?f1(H.sleep):null,'ชม. นอน',H.sleep!=null&&H.sleep<6?['bad-t','น้อย']:null)}
+    ${cell('❤️',H.rhr,'RHR bpm',rb&&H.rhr!=null?[H.rhr>=rb+5?'bad-t':'muted',`ปกติ ${Math.round(rb)}`]:null)}${cell('〰️',H.hrv,'HRV ms',hb&&H.hrv!=null?[H.hrv<=hb*.8?'bad-t':'muted',`ปกติ ${Math.round(hb)}`]:null)}</div>
+    ${r&&r.f>1?`<p class="hkwarn">⚠️ วันนี้ร่างกายฟื้นตัวช้ากว่าปกติ ~${Math.round((r.f-1)*100)}% (${r.notes.join(' · ')}) — แผนที่กล้ามเนื้อปรับให้แล้ว ถ้าเล่นหนัก ลดน้ำหนักหรือเซ็ตลงได้</p>`
+      :r&&H.sleep!=null?'<p class="small good-t">พร้อมฝึก ✓ ค่าการฟื้นตัวอยู่ในเกณฑ์ปกติ</p>':''}
+    ${H.strengthMin?`<p class="small muted">Workout เวทจาก Apple Watch: ${H.strengthMin} นาที</p>`:''}</section>`}
+function healthCard(){const H=(S.days[today()]||{}).health;
+  return `<section class="card"><div class="spread"><h2>⌚ Apple Health</h2><span class="small muted">${H&&H.at?'ล่าสุด '+new Date(H.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'ยังไม่เชื่อม'}</span></div>
+    <div class="row"><button class="btn" data-hk="import">⬇ นำเข้าจาก Health</button><button class="btn ghost" data-hk="export">⬆ ส่งอาหารวันนี้ไป Health</button></div>
+    <p class="small muted">ผ่านแอป “คำสั่งลัด” (Shortcuts) — เว็บแอปเข้าถึง HealthKit ตรงๆ ไม่ได้ · ข้อมูลไม่ออกจากเครื่อง</p>
+    <details class="hkguide"><summary>ตั้งค่าคำสั่งลัด 1: Health → Iron Log (ทำครั้งเดียว)</summary><ol>
+      <li>เปิดแอป <b>คำสั่งลัด</b> › แตะ <b>+</b> › ตั้งชื่อ <b>Health → Iron Log</b></li>
+      <li>เพิ่ม <b>Find Health Samples</b> (ค้นหาตัวอย่างสุขภาพ): ประเภท <b>Weight</b> · เรียง <b>Start Date › Latest First</b> · <b>Limit 1</b></li>
+      <li>เพิ่ม Find Health Samples: <b>Steps</b> · Start Date <b>is today</b> → ต่อด้วย <b>Calculate Statistics › Sum</b></li>
+      <li>ทำแบบเดียวกันกับ <b>Active Energy</b> (Sum)</li>
+      <li>Find Health Samples: <b>Resting Heart Rate</b> · Latest First · Limit 1 และ <b>Heart Rate Variability</b> · Latest First · Limit 1</li>
+      <li>(ถ้าต้องการการนอน) Find Health Samples: <b>Sleep Analysis</b> · Start Date <b>is in the last 1 day</b> · Value <b>is Asleep</b> (หรือ Core/Deep/REM) → <b>Get Details › Duration</b> → <b>Calculate Statistics › Sum</b></li>
+      <li>เพิ่ม <b>Text</b> แล้วพิมพ์ตามนี้ โดยแทรกตัวแปรจากแต่ละขั้นหลังเครื่องหมาย =<pre>date=[Current Date รูปแบบ yyyy-MM-dd]
+weight=[Weight]
+steps=[Sum steps]
+active=[Sum active]
+rhr=[Resting HR]
+hrv=[HRV]
+sleep=[Sum sleep]</pre></li>
+      <li>เพิ่ม <b>Copy to Clipboard</b> (คัดลอกไปที่คลิปบอร์ด) และ <b>Show Notification</b> “คัดลอกแล้ว เปิด Iron Log”</li>
+      <li>ใช้งาน: รันคำสั่งลัด → เปิด Iron Log → <b>นำเข้าจาก Health</b> → ตรวจ → <b>นำเข้า</b></li>
+      <li>อัตโนมัติ: แท็บ <b>ระบบอัตโนมัติ</b> › ส่วนตัว › <b>เวลาของวัน</b> 07:30 › เลือกคำสั่งลัดนี้ › <b>รันทันที</b></li></ol>
+      <p class="small muted">หน่วยและรายการหลายค่าแอปจัดการให้ (เช่น 81.4 kg, ผลรวมก้าว, เวลานอนเป็นนาที/วินาทีแปลงเป็นชั่วโมงเอง) · ไม่ต้องใส่ครบทุกบรรทัด</p>
+      <p class="small muted">Workout จาก Apple Watch (ถ้า iOS ของคุณมี action ค้นหา Workouts): เพิ่มบรรทัด <code>workout=ชื่อ|นาที|kcal</code> ต่อรายการ เช่น <code>workout=Walking|40|210</code></p></details>
+    <details class="hkguide"><summary>ตั้งค่าคำสั่งลัด 2: Iron Log → Health (อาหาร)</summary><ol>
+      <li>สร้างคำสั่งลัดใหม่ชื่อ <b>Iron Log → Health</b></li>
+      <li><b>Get Clipboard</b> (รับคลิปบอร์ด) → <b>Get Dictionary from Input</b> (รับพจนานุกรมจากอินพุต)</li>
+      <li><b>Get Dictionary Value</b> คีย์ <code>kcal</code> → <b>Log Health Sample</b> ประเภท <b>Dietary Energy</b> หน่วย kcal</li>
+      <li>ทำซ้ำ: <code>protein</code> → <b>Protein</b> (g) · <code>carbs</code> → <b>Carbohydrates</b> (g) · <code>fat</code> → <b>Total Fat</b> (g)</li>
+      <li>ใช้งานตอนกลางคืน วันละครั้ง: Iron Log › <b>ส่งอาหารวันนี้ไป Health</b> → รันคำสั่งลัด</li></ol>
+      <p class="small muted">ส่งซ้ำจะบันทึกซ้ำใน Health แอปจะเตือนถ้าวันนั้นเคยส่งแล้ว · ไม่ส่งน้ำหนักกลับ เพื่อไม่ให้ซ้ำกับค่าที่มาจาก Health</p></details></section>`}
+function hkAction(k){if(k==='import')hkImport();else if(k==='export')hkExport();else if(k==='paste')hkPreview(null)}
+
 /* ---------- events ---------- */
 const app=$('#app');
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)go(b.dataset.view)});
@@ -2027,6 +2145,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.act==='today'){S.date=today();S.sess=null;render()}
   else if(a.go)go(a.go);
   else if(a.wrap)openWrapped(a.wrap);
+  else if(a.hk)hkAction(a.hk);
   else if(a.demo)openDemo(a.demo);
   else if(a.sess){S.sess=a.sess;const D=day();const def=scheduledFor(S.date);D.session=a.sess===def?null:a.sess;saveDay();render()}
   else if(a.unit){const id=a.unit;const u=exUnit(id)==='kg'?'lb':'kg';S.profile.exUnit={...(S.profile.exUnit||{}),[id]:u};
@@ -2082,7 +2201,7 @@ app.addEventListener('click',e=>{const g=e.target.closest('.body [data-mu]');if(
 app.addEventListener('submit',e=>{if(e.target.id==='quick'){e.preventDefault();submitText()}});
 
 app.addEventListener('input',e=>{const t=e.target;const D=day();
-  if(t.dataset.body){D[t.dataset.body]=num(t.value);saveDay();const ws=weights();const ma=maAt(ws,tIdx(S.date));const m=$('#maTxt');if(m&&ma)m.innerHTML=`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`}
+  if(t.dataset.body){D[t.dataset.body]=num(t.value);if(t.dataset.body==='weight')delete D.weightSrc;saveDay();const ws=weights();const ma=maAt(ws,tIdx(S.date));const m=$('#maTxt');if(m&&ma)m.innerHTML=`ค่าเฉลี่ย 7 วัน: <b class="num">${f1(ma)}</b> kg · เป้า ${S.profile.goalWeight} kg`}
   else if(t.dataset.k&&t.closest('.set')){const row=t.closest('.set');const ex=row.dataset.ex,i=+row.dataset.i;let s=D.sets.find(x=>x.ex===ex&&x.i===i);
     if(!s){s={ex,i,w:null,r:null,done:false};D.sets.push(s)}s[t.dataset.k]=num(t.value);if(t.dataset.k==='w')s.u=exUnit(ex);saveDay()}
   else if(t.dataset.cf&&t.dataset.cf!=='type'){const row=t.closest('[data-cid]');const L=ensureCardioLog(D);const x=L.find(q=>q.id===row.dataset.cid);if(x){x[t.dataset.cf]=num(t.value);saveDay();
@@ -2157,7 +2276,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='15.3 · 8 ธ.ค. 2026';
+const APP_VERSION='16 · 8 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
