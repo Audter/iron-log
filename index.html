@@ -193,6 +193,15 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .cam::after{content:"";position:absolute;inset:11px;border-radius:50%;border:2.5px solid var(--accent-ink)}
 .quick{display:flex;gap:8px}.quick input{flex:1}
 .sugg{display:flex;flex-direction:column;gap:6px}
+.qtabs{display:flex;gap:4px;background:var(--sunk);border-radius:10px;padding:3px;margin-bottom:8px}
+.qtabs button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px;font-size:13px;cursor:pointer;color:var(--muted)}
+.qtabs button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.cfcat{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.cfcat button{flex-shrink:0}
+.cfcat button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.cfgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cfgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:8px 9px;cursor:pointer;min-height:64px}
+.cfgrid b{font-size:11px;color:var(--muted)}.cfgrid .cfn{font-size:13px;line-height:1.25}
+.cfgrid .cfm{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.cfgrid em{font-style:normal;font-weight:700;color:var(--accent)}
 .sg{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:9px 12px;cursor:pointer;color:inherit;font-size:15px}
 .sg:first-child{border-color:var(--accent)}
 .sg .sn{flex:1;min-width:0;overflow-wrap:anywhere}.sg .sn i{font-style:normal;font-size:11px;color:var(--good);background:var(--good-soft);border-radius:999px;padding:1px 7px;margin-left:4px}
@@ -1668,11 +1677,23 @@ function updateSugg(){const el=$('#sugg'),inp=$('#aiHint');if(!el||!inp)return;c
   if(S.canAI)h+=`<button class="sg ai" data-sgai="1"><span class="sn">ให้ AI ประเมิน “${esc(txt)}”</span></button>`;
   h+=`<button class="sg ai" data-sgblank="1"><span class="sn">เพิ่ม “${esc(txt)}” แล้วกรอกตัวเลขเอง</span></button>`;
   el.innerHTML=h;el._list=list;el._multi=multi}
-function quickChips(){const seen=new Set(),rec=[];const ds=Object.keys(S.days).sort().reverse();
+const CF_PLAN=['คั่วกลิ้งไก่','บะหมี่หยกแห้งไก่อบ','กะเพราปลาดอร์รี่','ไก่สับกระเทียมพริกไทย','กะเพราไก่สับ','ซุปมิโซะไก่นุ่ม','ลาบไก่','สุกี้แห้งไก่นุ่มโบราณ','ฉู่ฉี่ปลาดอร์รี่','น้ำตกอกไก่','ไก่นุ่มซอสกระเทียม','ต้มข่าไก่นุ่ม','ไก่นุ่มผัดพริกแกง','ไก่นุ่มโคชูจัง','ต้มแซ่บหมูนุ่ม','ผัดฟักทองไก่สับ','ไก่นุ่มผัดผงกะหรี่','เขียวหวานไก่','ไก่สับผัดพริกขี้หนู','อกไก่พะโล้','ไก่นุ่มผัดซอสเกรวี่'];
+let _cf=null;function cfList(){if(_cf)return _cf;_cf=FOOD.filter(f=>f.name.endsWith(' (CleanFit)')).map((f,i)=>{const n=f.name.replace(' (CleanFit)','');
+  const cat=/สปาเก็ตตี้|สุกี้|บะหมี่|หมี่/.test(n)?'noodle':/ปลา|กุ้ง/.test(n)?'sea':/หมู/.test(n)?'pork':'chicken';
+  return {...f,code:i<37?'P'+(i+1):'S4',short:n,cat,plan:CF_PLAN.includes(n)}});return _cf}
+const CF_CATS=[['plan','⭐ 21 แนะนำ'],['all','ทั้งหมด'],['chicken','ไก่'],['pork','หมู'],['sea','ปลา/กุ้ง'],['noodle','เส้น'],['pk','โปรตีนสูงสุด']];
+function cfPanel(){const c=S.cfCat||'plan';let L=cfList();
+  if(c==='plan')L=L.filter(x=>x.plan);else if(c==='pk')L=[...L].sort((a,b)=>b.p/b.kcal-a.p/a.kcal);else if(c!=='all')L=L.filter(x=>x.cat===c);
+  S.quick=L;
+  return `<div class="chips cfcat">${CF_CATS.map(([k,t])=>`<button data-cfcat="${k}" aria-pressed="${k===c}">${t}</button>`).join('')}</div>
+  <p class="small muted">ต่อ 1 กล่อง ไม่รวมข้าว · แตะเพื่อบันทึก · ${L.length} เมนู</p>
+  <div class="cfgrid">${L.map((p,i)=>`<button data-qf="${i}"><b>${p.code}</b><span class="cfn">${p.plan&&c!=='plan'?'⭐ ':''}${esc(p.short)}</span><span class="cfm"><em>P ${+p.p.toFixed(1)}</em> · ${p.kcal} kcal · C ${+p.c.toFixed(1)} · F ${+p.f.toFixed(1)}</span></button>`).join('')}</div>`}
+function foodTabs(){const t=S.qtab||'quick';return `<div class="seg qtabs">${[['quick','ล่าสุด / ใช้บ่อย'],['cf','🥡 CleanFit']].map(([k,l])=>`<button data-qtab="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>`}
+function quickChips(){if((S.qtab||'quick')==='cf')return foodTabs()+cfPanel();const seen=new Set(),rec=[];const ds=Object.keys(S.days).sort().reverse();
   for(const d of ds){for(const m of (S.days[d].meals||[]).slice().reverse()){const k=normQ(m.name);if(seen.has(k)||!m.name)continue;seen.add(k);rec.push(m);if(rec.length>=8)break}if(rec.length>=8)break}
   S.quick=[...rec.map(m=>({name:m.name,portion:m.portion||'',kcal:Math.round(m.kcal/(m.qty||1)),p:(m.p||0)/(m.qty||1),c:(m.c||0)/(m.qty||1),f:(m.f||0)/(m.qty||1),g:m.g||null,mine:true})),
     ...PRESETS.filter(p=>!seen.has(normQ(p.name))&&!(S.profile.noWhey&&isWhey(p))),...(S.profile.plantFirst?['เต้าหู้แข็ง','น้ำเต้าหู้ ไม่ใส่น้ำตาล','ถั่วแระญี่ปุ่น (ต้ม แกะเปลือก)','เทมเป้'].map(byName).filter(Boolean).filter(p=>!seen.has(normQ(p.name))):[])].slice(0,14);
-  return `<p class="small muted">${rec.length?'ล่าสุดและเมนูที่ใช้บ่อย':'เมนูที่ใช้บ่อย'} · แตะครั้งเดียวบันทึกทันที</p><div class="chips">${S.quick.map((p,i)=>`<button data-qf="${i}">${esc(p.name)} <span>${Math.round(p.kcal)}</span></button>`).join('')}</div>`}
+  return foodTabs()+`<p class="small muted">${rec.length?'ล่าสุดและเมนูที่ใช้บ่อย':'เมนูที่ใช้บ่อย'} · แตะครั้งเดียวบันทึกทันที</p><div class="chips">${S.quick.map((p,i)=>`<button data-qf="${i}">${esc(p.name)} <span>${Math.round(p.kcal)}</span></button>`).join('')}</div>`}
 function submitText(){const el=$('#aiHint');const text=(el&&el.value||'').trim();if(!text){el&&el.focus();return}
   const {qty,grams}=parseQty(text);const multi=coverMatch(text);
   if(multi){el.value='';blurInput();addFoods(multi.map(it=>mealFrom(it,multi.length===1?qty:null,multi.length===1?grams:null)));render();scrollToEdit();return}
@@ -1731,6 +1752,8 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
     D.sets.push({ex:a.addset,i:n,w:null,r:null,done:false});saveDay();render()}
   else if(a.pc!=null){const o=S.pcombos&&S.pcombos[+a.pc];if(o){addFoods(o.parts.map(x=>mealFrom(x.it,x.q)));render();scrollToEdit()}}
   else if(a.pall){const it=proteinPool().find(x=>x.name===a.pall);if(it){addFoods([mealFrom(it)]);render();scrollToEdit()}}
+  else if(a.qtab){S.qtab=a.qtab;const el=$('#sugg');if(el)el.innerHTML=quickChips()}
+  else if(a.cfcat){S.cfCat=a.cfcat;const el=$('#sugg');if(el)el.innerHTML=quickChips()}
   else if(a.qf!=null){const it=S.quick&&S.quick[+a.qf];if(it){addFoods([mealFrom(it)]);render();scrollToEdit()}}
   else if(a.sg!=null){const el=$('#sugg');const it=el&&el._list&&el._list[+a.sg];if(it){const {qty,grams}=parseQty($('#aiHint').value);$('#aiHint').value='';blurInput();addFoods([mealFrom(it,qty,grams)]);render();scrollToEdit()}}
   else if(a.sgmulti){const el=$('#sugg');const L=el&&el._multi;if(L){$('#aiHint').value='';blurInput();addFoods(L.map(it=>mealFrom(it)));render();scrollToEdit()}}
@@ -1834,7 +1857,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='14 · 8 ธ.ค. 2026';
+const APP_VERSION='14.1 · 8 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
