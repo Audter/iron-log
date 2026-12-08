@@ -339,7 +339,7 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .wrapbanner{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:14px;padding:14px 16px;color:#fff;cursor:pointer;
   background:linear-gradient(120deg,#1B2A6B,#2152C4,#7A3BC4,#C42F27);background-size:250% 100%;animation:shine 8s linear infinite}
 .wrapbanner>span:first-child{font-size:30px}.wrapbanner small{display:block;opacity:.85}
-.wrapped{position:fixed;inset:0;z-index:150;color:#fff;overflow:hidden;outline:0;transition:opacity .3s}
+.wrapped{position:fixed;inset:0;z-index:150;color:#fff;overflow:hidden;outline:0;transition:opacity .3s;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .wrapped.out{opacity:0}
 .wbars{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:56px;display:flex;gap:4px;z-index:3}
 .wbars i{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden}.wbars b{display:block;height:100%;width:0;background:#fff}
@@ -1989,8 +1989,13 @@ let WR=null;
 function openWrapped(ym){const st=monthStats(ym);const sl=wrapSlides(st);const el=document.createElement('div');el.className='wrapped';el.setAttribute('role','dialog');el.setAttribute('aria-label','สรุปรายเดือน');
   el.innerHTML=`<div class="wbars">${sl.map(()=>'<i><b></b></i>').join('')}</div><button class="wx" data-wclose="1" aria-label="ปิด">×</button>${sl.map((h,i)=>`<section class="wslide g${i%7}">${h}</section>`).join('')}`;
   document.body.appendChild(el);document.body.style.overflow='hidden';WR={el,i:-1,n:sl.length};wrapGo(0);
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(b.dataset.wclose)closeWrapped();else if(b.dataset.wshare)shareWrapped(b.dataset.wshare);return}
-    const x=e.clientX/innerWidth;wrapGo(WR.i+(x<.3?-1:1))});
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(b){e.stopPropagation();if(b.dataset.wclose)closeWrapped();else if(b.dataset.wshare)shareWrapped(b.dataset.wshare)}});
+  let sx=null,sy=null,st0=0;
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;st0=Date.now()});
+  el.addEventListener('pointerup',e=>{if(sx==null||!WR)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(e.target.closest('button'))return;
+    if(Math.abs(dy)>80&&dy>0&&Math.abs(dx)<60){closeWrapped();return}
+    if(Math.abs(dx)>40)wrapGo(WR.i+(dx<0?1:-1));else if(Math.abs(dy)<20)wrapGo(WR.i+(e.clientX/innerWidth<.3?-1:1))});
+  el.addEventListener('pointercancel',()=>{sx=null});
   el.addEventListener('keydown',e=>{if(e.key==='Escape')closeWrapped();if(e.key==='ArrowRight')wrapGo(WR.i+1);if(e.key==='ArrowLeft')wrapGo(WR.i-1)});el.tabIndex=-1;el.focus()}
 function wrapGo(i){if(!WR)return;if(i>=WR.n)return;i=Math.max(0,i);const ss=WR.el.querySelectorAll('.wslide'),bs=WR.el.querySelectorAll('.wbars i');
   ss.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('past',k<i)});bs.forEach((b,k)=>{b.className=k<i?'done':k===i?'cur':''});WR.i=i;
@@ -2152,7 +2157,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='15 · 8 ธ.ค. 2026';
+const APP_VERSION='15.1 · 8 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
