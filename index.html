@@ -2053,7 +2053,7 @@ function parseHealth(txt){let o=null;const raw=String(txt||'').trim();if(!raw)re
     else{const p=String(w).split('|').map(x=>x.trim());name=p[0];min=hkFirst(p[1]);kcal=hkFirst(p[2])}
     if(!name||!min)continue;if(min>300)min=min/60;W.push({name,min:Math.round(min),kcal:kcal?Math.round(kcal):null,type:hkType(name)})}
   const r=(v,d=0)=>v==null||!isFinite(v)?null:+v.toFixed(d);
-  return {date:hkDate(o.date),weight:r(wt,1),steps:r(hkSum(o.steps)),active:r(hkSum(o.active||o.activeenergy)),rhr:r(hkAvg(o.rhr||o.restinghr)),hrv:r(hkAvg(o.hrv)),sleep:r(sleep,1),workouts:W}}
+  return {date:hkDate(o.date),weight:r(wt,1),steps:r(hkSum(o.steps)),active:r(hkSum(o.active??o.activeenergy??o.activecal??o.activekcal)),rhr:r(hkAvg(o.rhr??o.restinghr)),hrv:r(hkAvg(o.hrv??o.hrv7d)),sleep:r(sleep,1),workouts:W}}
 function hkBaseline(key,date){const t=tIdx(date);const v=[];for(let i=1;i<=14;i++){const H=(S.days[fromIdx(t-i)]||{}).health;if(H&&H[key]!=null)v.push(H[key])}return v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null}
 function readiness(date){const H=(S.days[date]||{}).health;if(!H)return null;let f=1;const notes=[];
   if(H.sleep!=null){if(H.sleep<5){f+=.25;notes.push(`นอน ${f1(H.sleep)} ชม. (< 5)`)}else if(H.sleep<6){f+=.12;notes.push(`นอน ${f1(H.sleep)} ชม. (< 6)`)}}
@@ -2110,8 +2110,9 @@ function healthCard(){const H=(S.days[today()]||{}).health;
     <details class="hkguide"><summary>ตั้งค่าคำสั่งลัด 1: Health → Iron Log (ทำครั้งเดียว)</summary><ol>
       <li>เปิดแอป <b>คำสั่งลัด</b> › แตะ <b>+</b> › ตั้งชื่อ <b>Health → Iron Log</b></li>
       <li>เพิ่ม <b>Find Health Samples</b> (ค้นหาตัวอย่างสุขภาพ): ประเภท <b>Weight</b> · เรียง <b>Start Date › Latest First</b> · <b>Limit 1</b></li>
-      <li>เพิ่ม Find Health Samples: <b>Steps</b> · Start Date <b>is today</b> → ต่อด้วย <b>Calculate Statistics › Sum</b></li>
-      <li>ทำแบบเดียวกันกับ <b>Active Energy</b> (Sum)</li>
+      <li>เพิ่ม Find Health Samples: <b>Steps</b> · Start Date <b>is today</b> · <b>Group by Day</b> (Fill Missing ปิด) → ต่อด้วย <b>Calculate Statistics › Sum</b> — Group by Day ช่วยตัดค่าซ้ำระหว่าง iPhone กับ Apple Watch</li>
+      <li>ทำแบบเดียวกันกับ <b>Active Energy</b> (Group by Day + Sum)</li>
+      <li>ต้องใช้ <b>Find</b> เสมอ: ถ้า action ขึ้นว่า <b>Filter</b> แปลว่ามันกรองผลของขั้นก่อนหน้า ให้แตะตัวแปร › Clear</li>
       <li>Find Health Samples: <b>Resting Heart Rate</b> · Latest First · Limit 1 และ <b>Heart Rate Variability</b> · Latest First · Limit 1</li>
       <li>(ถ้าต้องการการนอน) Find Health Samples: <b>Sleep Analysis</b> · Start Date <b>is in the last 1 day</b> · Value <b>is Asleep</b> (หรือ Core/Deep/REM) → <b>Get Details › Duration</b> → <b>Calculate Statistics › Sum</b></li>
       <li>เพิ่ม <b>Text</b> แล้วพิมพ์ตามนี้ โดยแทรกตัวแปรจากแต่ละขั้นหลังเครื่องหมาย =<pre>date=[Current Date รูปแบบ yyyy-MM-dd]
@@ -2121,6 +2122,8 @@ active=[Sum active]
 rhr=[Resting HR]
 hrv=[HRV]
 sleep=[Sum sleep]</pre></li>
+      <li>หรือใช้ <b>Dictionary</b> แทน Text ก็ได้ (คีย์ <code>date, weight, steps, active</code> หรือ <code>activeCal, rhr, hrv</code> หรือ <code>hrv7d, sleep</code>) แอปอ่าน JSON ได้</li>
+      <li>วันที่: ถ้า iPhone ใช้ปฏิทินพุทธ <code>yyyy</code> จะได้ 2569 ให้ใช้ Date Format <b>ISO 8601</b> (ปิด Include Time) แทน</li>
       <li>เพิ่ม <b>Copy to Clipboard</b> (คัดลอกไปที่คลิปบอร์ด) และ <b>Show Notification</b> “คัดลอกแล้ว เปิด Iron Log”</li>
       <li>ใช้งาน: รันคำสั่งลัด → เปิด Iron Log → <b>นำเข้าจาก Health</b> → ตรวจ → <b>นำเข้า</b></li>
       <li>อัตโนมัติ: แท็บ <b>ระบบอัตโนมัติ</b> › ส่วนตัว › <b>เวลาของวัน</b> 07:30 › เลือกคำสั่งลัดนี้ › <b>รันทันที</b></li></ol>
