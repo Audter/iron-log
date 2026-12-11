@@ -405,6 +405,25 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .tplb small{color:var(--muted);font-size:12px}.tpl .del{border:0;background:none;color:var(--muted);font-size:20px;width:36px;cursor:pointer}
 .chipbtn.on{background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:600}
 .bkban{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+
+.bmwrap{background:#15171b;border-radius:16px;padding:12px 8px 10px;color:#e8eaed;display:flex;flex-direction:column;gap:10px}
+.bmseg{display:flex;gap:4px;background:#24272d;border-radius:12px;padding:3px}
+.bmseg button{flex:1;border:0;background:transparent;color:#c9ccd1;border-radius:9px;padding:7px;font-size:14px;cursor:pointer}
+.bmseg button[aria-pressed=true]{background:#3a3e45;color:#fff;font-weight:600}
+.bm{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:0}
+.bmcol{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:92px}
+.bml{border:0;background:none;color:inherit;display:flex;flex-direction:column;line-height:1.1;padding:2px 2px;cursor:pointer;min-width:0}
+.bml.l{align-items:flex-start;text-align:left}.bml.r{align-items:flex-end;text-align:right}
+.bml .n{font-size:11.5px;font-weight:600;color:#e8eaed;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bml .v{font-family:var(--display);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.bml .v.ok{color:#5BC26A}.bml .v.mid{color:#F2B544}.bml .v.low{color:#EF6461}
+.bml .t{font-size:10.5px;color:#8b9098;min-height:12px}
+.bmsvg{width:100%;height:auto;max-height:520px;display:block}
+.bmsvg .bsil>*{fill:#3a3f46;stroke:none;pointer-events:none}
+.bmsvg .bmu>*{stroke:#15171b;stroke-width:1.1;stroke-linejoin:round;transition:fill .25s}
+.bmsvg .bmu.ok>*{fill:#5BC26A}.bmsvg .bmu.mid>*{fill:#F2B544}.bmsvg .bmu.low>*{fill:#EF8A87}.bmsvg .bmu.none>*{fill:#4a5058}
+.bmsvg .bmu[data-mu]{cursor:pointer}.bmsvg .bmu.sel>*{stroke:#fff;stroke-width:1.6}
+.anim .bmsvg .bmu{animation:cellin .5s both}
 </style>
 </head>
 <body>
@@ -1389,6 +1408,52 @@ function readyHTML(R,wp){const rg=REGIONS.map(([n,ms])=>{const r=Math.min(...ms.
   const plan=planFor('GW',today());let warn='';if(plan.length){const mus=sessionMuscles('GW',today());const low=mus.filter(m=>R[m].r<70);if(low.length)warn=`<p class="hkwarn">⚠️ ท่าในแผน Gymwork วันนี้ใช้ <b>${low.map(m=>MUS[m][0]).join(', ')}</b> ที่ยังฟื้นไม่ถึง 70% · ลดน้ำหนัก/เซ็ต หรือสลับไปเล่นวันอื่น</p>`}
   return `<h3>วันนี้พร้อมฝึก</h3>${pick.length?`<p class="small">แนะนำเน้น <b>${pick.map(x=>x.n).join(' + ')}</b> · ฟื้นแล้ว และปริมาณสัปดาห์นี้ยังน้อย</p>`:ok.length?'<p class="small">ส่วนที่ฟื้นแล้วได้ปริมาณครบสัปดาห์แล้ว · เล่นเบา หรือ cardio ได้</p>':'<p class="small">ทุกส่วนยังฟื้นไม่เต็ม · วันนี้เหมาะกับ cardio เบา หรือพัก</p>'}
     <div class="chips rdy">${ok.map(x=>`<span class="rchip ok">✓ ${x.n}</span>`).join('')}${wait.map(x=>`<span class="rchip ${x.r<60?'low':'mid'}">${x.n} ${x.r}%${x.h?` · อีก ~${x.h} ชม.`:''}</span>`).join('')}</div>${warn}`}
+/* ---------- anatomical recovery map (front/back, labelled) ---------- */
+const BM_L=['delt_f','delt_s','chest','biceps','abs','quads','adductors'],BM_R=['traps','lats','delt_r','triceps','lowback','glutes','hams','calves'];
+function bmSil(){const m=d=>`<path d="${d}"/><path d="${d}" transform="translate(200,0) scale(-1,1)"/>`;
+  return `<g class="bsil"><ellipse cx="100" cy="36" rx="16" ry="20"/><path d="M90,50 L110,50 L112,74 L88,74 Z"/>
+    <path d="M78,68 C66,70 56,74 52,86 C48,100 54,112 60,122 L66,152 C68,172 70,188 70,204 L66,222 L134,222 L130,204 C130,188 132,172 134,152 L140,122 C146,112 152,100 148,86 C144,74 134,70 122,68 Z"/>
+    ${m('M56,80 C44,86 40,102 40,120 L36,172 C34,186 30,204 28,222 L24,248 C21,257 19,264 22,270 C27,274 33,271 35,263 L39,247 C43,227 47,207 49,189 L55,152 C57,140 61,126 63,112 Z')}
+    ${m('M67,214 C63,242 63,272 67,300 C69,320 67,342 69,364 L73,404 C69,410 60,414 62,421 L93,421 C95,415 93,409 93,403 L95,362 C97,342 97,320 97,300 C99,272 100,242 100,220 Z')}</g>`}
+function bmFront(cls){const M=(m,d,mir=true)=>`<g class="bmu ${cls(m)}" data-mu="${m}"><path d="${d}"/>${mir?`<path d="${d}" transform="translate(200,0) scale(-1,1)"/>`:''}</g>`;
+  const N=(d)=>`<g class="bmu none"><path d="${d}"/><path d="${d}" transform="translate(200,0) scale(-1,1)"/></g>`;
+  const abs=[[116,15],[134,15],[152,15],[170,20]].map(([y,h])=>`<rect x="87.5" y="${y}" width="10.5" height="${h}" rx="3.5"/><rect x="102" y="${y}" width="10.5" height="${h}" rx="3.5"/>`).join('');
+  return M('traps','M90,66 C86,70 80,73 74,75 C80,78 88,78 92,76 Z')
+   +M('delt_f','M64,79 C57,80 53,86 54,94 C55,101 57,106 59,110 C63,104 66,97 69,90 C71,84 69,80 64,79 Z')
+   +M('delt_s','M56,83 C50,88 47,97 48,106 C49,111 51,114 54,116 C54,108 54,98 58,88 Z')
+   +M('chest','M98,80 C88,78 76,80 70,90 C66,99 69,108 78,112 C87,115 95,113 98,109 Z')
+   +M('biceps','M54,117 C48,127 45,141 45,157 C48,162 52,159 54,151 C57,139 60,127 59,117 Z')
+   +N('M43,174 C37,188 33,205 30,224 C34,226 38,222 40,214 C44,200 48,188 50,178 Z')
+   +`<g class="bmu ${cls('abs')}" data-mu="abs">${abs}<path d="M84,118 C78,132 76,152 78,178 C80,190 84,194 86,190 L86,121 Z"/><path d="M84,118 C78,132 76,152 78,178 C80,190 84,194 86,190 L86,121 Z" transform="translate(200,0) scale(-1,1)"/></g>`
+   +M('quads','M68,224 C64,250 65,276 71,298 C75,302 80,298 81,290 C82,270 80,246 77,226 Z')
+   +M('quads','M79.5,224 C77.5,250 79,276 84,298 C88,301 93,296 94,286 C95,262 93,240 90,222 Z')
+   +M('quads','M90,264 C88,280 90,292 94,298 C98,296 98,286 96,272 Z')
+   +M('adductors','M92,222 C94,238 96,252 98,262 C99.5,250 99.5,234 98.5,222 Z')
+   +M('calves','M71,316 C69,340 71,364 76,394 C79,396 82,392 82,382 C82,358 80,334 77,316 Z')
+   +M('calves','M86,318 C91,338 92,360 89,388 C85,374 83,352 83,330 Z')}
+function bmBack(cls){const M=(m,d,mir=true)=>`<g class="bmu ${cls(m)}" data-mu="${m}"><path d="${d}"/>${mir?`<path d="${d}" transform="translate(200,0) scale(-1,1)"/>`:''}</g>`;
+  const N=(d)=>`<g class="bmu none"><path d="${d}"/><path d="${d}" transform="translate(200,0) scale(-1,1)"/></g>`;
+  return M('traps','M100,58 C96,63 88,68 76,75 C84,80 92,90 96,106 L100,132 L104,106 C108,90 116,80 124,75 C112,68 104,63 100,58 Z',false)
+   +M('delt_r','M64,79 C56,81 51,89 50,99 C50,106 52,111 55,115 C60,108 65,100 69,92 C71,85 69,80 64,79 Z')
+   +M('triceps','M54,118 C48,128 45,142 45,158 C48,163 52,160 54,152 C57,140 60,128 59,118 Z')
+   +N('M43,174 C37,188 33,205 30,224 C34,226 38,222 40,214 C44,200 48,188 50,178 Z')
+   +M('lats','M76,96 C71,112 72,132 77,150 C83,166 91,177 97,183 L97,134 C91,124 86,110 82,96 Z')
+   +M('lowback','M90,152 C88,172 88,190 91,208 L98,208 L98,152 Z')
+   +M('glutes','M71,208 C66,222 68,240 80,246 C90,250 98,244 99,234 L99,212 C92,206 81,204 71,208 Z')
+   +M('hams','M71,250 C67,272 69,294 75,304 C79,302 81,292 81,282 C81,268 79,256 79,250 Z')
+   +M('hams','M83,252 C83,272 85,292 91,304 C95,300 95,288 95,276 C95,264 93,254 91,250 Z')
+   +M('adductors','M94,252 C96,264 98,274 99.5,282 L99.5,252 Z')
+   +M('calves','M73,314 C69,332 71,352 79,366 C83,360 83,346 83,334 C83,324 81,316 79,314 Z')
+   +M('calves','M85,316 C85,332 85,350 89,366 C95,356 95,340 93,328 C91,320 89,314 87,314 Z')}
+function lastHit(){const ev=loadEvents();const L={};for(const e of ev){if(e.l<.25)continue;if(!L[e.m]||e.t>L[e.m])L[e.m]=e.t}return L}
+const agoTxt=t=>{if(!t)return '';const h=(Date.now()-t)/36e5;return h<1?'เพิ่งเล่น':h<48?`${Math.round(h)} ชม.ก่อน`:`${Math.round(h/24)} วันก่อน`};
+function bodyMap(R){const side=S.bodySide||'front';const cls=m=>{const x=R[m];return x.idle?'ok':recClass(x)};const L=lastHit();
+  const lab=(m,al)=>{const x=R[m];const c=x.idle?'ok':recClass(x);return `<button class="bml ${al}" data-muq="${m}"><span class="n">${MUS[m][0]}</span><b class="v ${c}">${x.idle?100:x.r}%</b><span class="t">${agoTxt(L[m])}</span></button>`};
+  return `<div class="bmwrap"><div class="seg bmseg" role="group" aria-label="ด้านของร่างกาย"><button data-side="front" aria-pressed="${side==='front'}">ด้านหน้า</button><button data-side="back" aria-pressed="${side==='back'}">ด้านหลัง</button></div>
+    <div class="bm"><div class="bmcol">${BM_L.map(m=>lab(m,'l')).join('')}</div>
+    <svg class="body bmsvg" viewBox="16 14 168 410" role="img" aria-label="แผนที่การฟื้นตัวของกล้ามเนื้อ ${side==='front'?'ด้านหน้า':'ด้านหลัง'}">${bmSil()}${side==='front'?bmFront(cls):bmBack(cls)}</svg>
+    <div class="bmcol">${BM_R.map(m=>lab(m,'r')).join('')}</div></div></div>`}
+
 function recClass(x){return x.idle?'idle':x.r>=85?'ok':x.r>=60?'mid':'low'}
 function bodySVG(R){const M=(m,shape)=>`<g class="mu ${recClass(R[m])}" data-mu="${m}">${shape}</g>`;
   const el=(cx,cy,rx,ry,mirror=true)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`+(mirror?`<ellipse cx="${200-cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`:'');
@@ -1410,10 +1475,9 @@ function muscleCard(){const R=recoveryAt(Date.now());S.R=R;const worked=Object.k
       ${r.alt?`<br><span class="small">แนะนำสลับเป็น <b>${PROGRAM[r.alt.c].name}</b> (${r.alt.mn}%) หรือ Zone 2</span>`:r.low.length?`<br><span class="small muted">${r.low.map(m=>MUS[m][0]).join(', ')} ยังไม่เต็ม · ลด 1 เซ็ตหรือใช้ RIR 2–3</span>`:''}</span></div>`}).join('');
   const gapTxt=wp.gaps.slice(0,5).map(g=>{const ids=(MUS_PICK[g.m]||[]).filter(id=>EX[id]);return `<div class="wrow"><span class="wd">${MUS[g.m][0]}</span><span><span class="num">${f1(g.v)}</span>/${g.tg} เซ็ต${ids.length?` · เพิ่ม ${ids.map(id=>esc(EX[id].n)).join(' หรือ ')}`:''}</span></div>`}).join('');
   return `<section class="card mus"><div class="spread"><h2>กล้ามเนื้อ & การฟื้นตัว</h2><span class="small muted">ตอนนี้</span></div>
-    ${bodySVG(R)}
-    <div class="row small"><span><i class="lg ok"></i>พร้อม ≥85%</span><span><i class="lg mid"></i>กำลังฟื้น 60–84%</span><span><i class="lg low"></i>ล้า &lt;60%</span><span><i class="lg idle"></i>ไม่ได้ใช้</span></div>
+    ${bodyMap(R)}
+    <p class="small muted">เขียว ≥85% พร้อม · เหลือง 60–84% กำลังฟื้น · แดง &lt;60% ยังล้า · แตะกล้ามเนื้อหรือตัวเลขเพื่อดูรายละเอียด</p>
     <p class="small" id="muInfo">${worked.length?musInfo(worked[0],R):'ยังไม่มีการเล่นใน 2 สัปดาห์ล่าสุด แตะกล้ามเนื้อเพื่อดูรายละเอียด'}</p>
-    ${worked.length?`<div class="chips">${worked.slice(0,8).map(m=>`<button data-muq="${m}">${MUS[m][0]} <span>${R[m].r}%</span></button>`).join('')}</div>`:''}
     ${wp.free?readyHTML(R,wp):`<h3>แผนวันที่เหลือของสัปดาห์</h3><div class="wlist">${rows}</div>`}
     ${gapTxt?`<h3>ยังขาดปริมาณสัปดาห์นี้${wp.free?'':' (รวมที่วางแผนไว้)'}</h3><div class="wlist">${gapTxt}</div>`:'<p class="ok small">ปริมาณต่อกล้ามเนื้อสัปดาห์นี้ครบตามเป้าแล้ว ✓</p>'}
     <details><summary>ปริมาณเซ็ตต่อกล้ามเนื้อ สัปดาห์นี้</summary><div class="wlist" style="margin-top:8px">${Object.keys(MUS).map(m=>{const v=wp.V[m],tg=MUS_TARGET[m];return `<div class="vbar"><span>${MUS[m][0]}</span><div class="track"><div class="fill ${v>=tg?'good':''}" style="width:${Math.min(100,v/tg*100)}%"></div></div><span class="num">${f1(v)}/${tg}</span></div>`}).join('')}</div></details>
@@ -2305,6 +2369,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.sess){S.sess=a.sess;const D=day();const def=scheduledFor(S.date);D.session=a.sess===def?null:a.sess;saveDay();render()}
   else if(a.unit){const id=a.unit;const u=exUnit(id)==='kg'?'lb':'kg';S.profile.exUnit={...(S.profile.exUnit||{}),[id]:u};
     for(const st of day().sets||[])if(st.ex===id&&!st.done&&st.w!=null){st.w=rndU(fromKg(wKg(st),u),u);st.u=u}saveDay();saveProfile();render()}
+  else if(a.side){S.bodySide=a.side;render()}
   else if(a.muq){const el=$('#muInfo');if(el&&S.R)el.innerHTML=musInfo(a.muq,S.R)}
   else if(a.cadd||a.caddsel){const ty=a.cadd||($('#caddSel')||{}).value||'other';if(a.caddsel)S.lastSport=ty;const D=day();const L=ensureCardioLog(D);L.push({id:uid(),type:ty,min:ty==='hiit'?20:ty==='z2'?45:['badminton','tennis','padel','football','futsal','basketball','volleyball','golf','hiking','muaythai','climbing','yoga','pilates','dance','tabletennis'].includes(ty)?60:30,hr:null,kcal:null});saveDay();render();
     requestAnimationFrame(()=>{const el=document.querySelector(`[data-cid="${L[L.length-1].id}"] [data-cf=min]`);if(el)el.scrollIntoView({block:'center'})})}
@@ -2352,7 +2417,7 @@ function ensureBase(m){if(!m.qty)m.qty=1;if(!m.base)m.base={kcal:(m.kcal||0)/m.q
 function setQty(m,q){ensureBase(m);m.qty=q;m.kcal=Math.round(m.base.kcal*q);m.p=+(m.base.p*q).toFixed(1);m.c=+(m.base.c*q).toFixed(1);m.f=+(m.base.f*q).toFixed(1)}
 function addMeal(m,noSave){const D=day();D.meals.push({id:uid(),slot:S.slot,name:m.name,kcal:+m.kcal||0,p:+m.p||0,c:+m.c||0,f:+m.f||0,src:m.src});if(!noSave){saveDay();if(S.view!=='food'||m.src!=='preset')render();else refreshFoodHead()}}
 function refreshFoodHead(){const y=window.scrollY;render();window.scrollTo(0,y)}
-app.addEventListener('click',e=>{const g=e.target.closest('.body [data-mu]');if(!g||!S.R)return;const el=$('#muInfo');if(el)el.innerHTML=musInfo(g.dataset.mu,S.R);document.querySelectorAll('.body .sel').forEach(x=>x.classList.remove('sel'));g.classList.add('sel')});
+app.addEventListener('click',e=>{const g=e.target.closest('.body [data-mu]');if(g&&g.classList.contains('bmu')){const el=$('#muInfo');if(el&&S.R)el.innerHTML=musInfo(g.dataset.mu,S.R);document.querySelectorAll('.bmsvg .sel').forEach(x=>x.classList.remove('sel'));document.querySelectorAll(`.bmsvg [data-mu="${g.dataset.mu}"]`).forEach(x=>x.classList.add('sel'));return}if(!g||!S.R)return;const el=$('#muInfo');if(el)el.innerHTML=musInfo(g.dataset.mu,S.R);document.querySelectorAll('.body .sel').forEach(x=>x.classList.remove('sel'));g.classList.add('sel')});
 app.addEventListener('submit',e=>{if(e.target.id==='quick'){e.preventDefault();submitText()}});
 
 app.addEventListener('input',e=>{const t=e.target;const D=day();
@@ -2431,7 +2496,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19 · 11 ธ.ค. 2026';
+const APP_VERSION='19.1 · 11 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
