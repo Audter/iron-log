@@ -395,6 +395,16 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .gwn{font-weight:600;font-size:14px}.gwrow select{width:100%}
 .gwin{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.gwin input{width:62px;text-align:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 .gwmode{margin:0}
+
+.topr{display:flex;align-items:center;gap:6px}.gear{font-size:17px}
+.rchip{display:inline-block;padding:5px 10px;border-radius:999px;font-size:13px;background:var(--sunk);border:1px solid var(--line)}
+.rchip.ok{background:var(--good-soft);border-color:transparent;color:var(--good);font-weight:600}.rchip.mid{background:var(--warn-soft);border-color:transparent}.rchip.low{background:var(--bad-soft);border-color:transparent}
+.chips.rdy{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tpls{display:flex;flex-direction:column;gap:6px;margin:6px 0}.tpl{display:flex;gap:6px;align-items:stretch}
+.tplb{flex:1;text-align:left;border:1px solid var(--line);background:var(--sunk);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;cursor:pointer;color:var(--ink)}
+.tplb small{color:var(--muted);font-size:12px}.tpl .del{border:0;background:none;color:var(--muted);font-size:20px;width:36px;cursor:pointer}
+.chipbtn.on{background:var(--good-soft);color:var(--good);border-color:transparent;font-weight:600}
+.bkban{border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
 </style>
 </head>
 <body>
@@ -1008,16 +1018,16 @@ const SLOT_ORDER=['b','l','s','d'];
 const defaultSlot=()=>{const h=new Date().getHours();return h<10?'b':h<15?'l':h<17?'s':'d'};
 
 /* ---------- state ---------- */
-const DEF_PROFILE={age:47,height:170,activity:1.55,deficit:500,ppk:1.8,fpk:0.75,goalWeight:75,kcalOverride:null,noWhey:1,plantFirst:1,unit:'kg',exUnit:{},week:{1:'lift',2:'lift',3:'lift',4:'lift',5:'Z2',6:'REST',0:'REST'},adaptive:1};
+const DEF_PROFILE={age:47,height:170,activity:1.55,deficit:500,ppk:1.8,fpk:0.75,goalWeight:75,kcalOverride:null,noWhey:1,plantFirst:1,unit:'kg',exUnit:{},week:{1:'lift',2:'lift',3:'lift',4:'lift',5:'Z2',6:'REST',0:'REST'},adaptive:1,useWeek:0,tpls:[]};
 const S={days:{},profile:{...DEF_PROFILE},view:'today',date:today(),mode:'local',readonly:false,
   sess:null,canAI:false,canImg:false,aiErr:'',aiMsg:'',editMeal:null,slot:defaultSlot(),e1rmEx:null};
 function day(d=S.date){return S.days[d]||(S.days[d]={kind:'day',date:d,weight:null,waist:null,meals:[],sets:[],cardio:null,session:null})}
 const LIFT_ROT=['UA','LA','UB','LB'];
 PROGRAM.SPORT={name:'กีฬา / คาร์ดิโอ',th:'เล่นกีฬาหรือคาร์ดิโอแทนเวท',plate:'yellow',wd:'',ex:[]};
 PROGRAM.GW={name:'Gymwork',th:'ตามโปรแกรมจากแอป Gymwork',plate:'gw',wd:'',ex:[]};
-const weekType=d=>{const w=S.profile.week||DEF_PROFILE.week;return w[dow(d)]??DEF_PROFILE.week[dow(d)]};
-function doneSession(D){if(!D)return null;if(D.session==='GW'||D.doneSession==='GW'||(!D.session&&D.date&&weekType(D.date)==='GW'))return null;if(D.doneSession)return D.doneSession;const done=(D.sets||[]).filter(x=>x.done);if(!done.length)return null;
-  if(LIFT_ROT.includes(D.session))return D.session;const ids=new Set(done.map(x=>x.ex));let best=null,bn=0;
+const weekType=d=>{if(!S.profile.useWeek)return 'GW';const w=S.profile.week||DEF_PROFILE.week;return w[dow(d)]??DEF_PROFILE.week[dow(d)]};
+function doneSession(D){if(!D)return null;if(D.session==='GW'||D.doneSession==='GW')return null;if(D.doneSession)return D.doneSession;const done=(D.sets||[]).filter(x=>x.done);if(!done.length)return null;
+  if(LIFT_ROT.includes(D.session))return D.session;if(D.date&&weekType(D.date)==='GW')return null;const ids=new Set(done.map(x=>x.ex));let best=null,bn=0;
   for(const c of LIFT_ROT){const n=PROGRAM[c].ex.filter(e=>ids.has(e.id)).length;if(n>bn){bn=n;best=c}}return best}
 function lastLiftBefore(d){const t=tIdx(d);for(let i=t-1;i>=t-28;i--){const c=doneSession(S.days[fromIdx(i)]);if(c)return c}return null}
 const nextLift=c=>LIFT_ROT[(LIFT_ROT.indexOf(c)+1)%4]||'UA';
@@ -1084,9 +1094,10 @@ function totals(D){const t={kcal:0,p:0,c:0,f:0};for(const m of D.meals||[]){t.kc
 function weeklyRate(){const ws=weights();if(ws.length<4)return null;const end=ws[ws.length-1].t;const pts=ws.filter(p=>p.t>end-14);if(pts.length<4)return null;const s=slope(pts);return s==null?null:s*7}
 function adaptive(){const ws=weights();if(!ws.length)return{need:'บันทึกน้ำหนัก + อาหารทุกวัน ~2 สัปดาห์'};
   const end=ws[ws.length-1].t,start=end-20;const wpts=ws.filter(p=>p.t>=start);
-  const intake=Object.values(S.days).filter(d=>{const t=tIdx(d.date);return t>=start&&t<=end}).map(d=>totals(d).kcal).filter(k=>k>=1000);
+  const T=targets();const intake=Object.values(S.days).filter(d=>{const t=tIdx(d.date);return t>=start&&t<=end&&d.complete!==false&&(d.complete===true||totals(d).kcal>=Math.max(1000,.75*T.kcal))}).map(d=>totals(d).kcal);
   if(wpts.length<8||intake.length<10)return{need:`ต้องการน้ำหนัก ${Math.max(0,8-wpts.length)} วัน และวันที่บันทึกอาหารครบ ${Math.max(0,10-intake.length)} วันเพิ่ม`};
-  const sl=slope(wpts);const mean=intake.reduce((a,b)=>a+b,0)/intake.length;return{tdee:r10(mean-sl*7700),mean:Math.round(mean),slope:sl,n:intake.length}}
+  const sl=slope(wpts);const mean=intake.reduce((a,b)=>a+b,0)/intake.length;const tdee=r10(mean-sl*7700);const lo=r10(T.bmr*1.2),hi=r10(T.bmr*2);
+  return{tdee,mean:Math.round(mean),slope:sl,n:intake.length,lo,hi,suspect:tdee<lo?'low':tdee>hi?'high':null}}
 const e1rm=(w,r)=>w*(1+r/30);
 function e1rmSeries(id){const out=[];for(const d of Object.values(S.days)){const ss=(d.sets||[]).filter(s=>s.ex===id&&s.done&&s.w>0&&s.r>0&&s.r<=12);
   if(ss.length)out.push({t:tIdx(d.date),d:d.date,w:Math.max(...ss.map(s=>e1rm(wKg(s),s.r)))})}return out.sort((a,b)=>a.t-b.t)}
@@ -1308,7 +1319,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 
 /* ---------- views ---------- */
 function header(){const isToday=S.date===today();return `
-  <div class="top"><div class="brand" aria-label="Iron Log"><i></i><i></i><i></i>IRON LOG</div>${syncChip()}</div>
+  <div class="top"><div class="brand" aria-label="Iron Log"><i></i><i></i><i></i>IRON LOG</div><div class="topr">${syncChip()}<button class="iconbtn gear" data-go="settings" aria-label="ตั้งค่า" ${S.view==='settings'?'aria-current="page"':''}>⚙️</button></div></div>
   <div class="datebar"><button class="iconbtn" data-act="prev" aria-label="วันก่อนหน้า">‹</button>
     <span class="d">${fmtDate(S.date)}${isToday?' · วันนี้':''}</span>
     ${isToday?'':'<button class="chipbtn" data-act="today">กลับวันนี้</button>'}
@@ -1357,7 +1368,8 @@ function sessionMuscles(code,date){const acc={};for(const x of planFor(code,date
 function weekVolume(extraDays){const ws=weekStart(today());const V={};for(const m in MUS)V[m]=0;
   for(let i=0;i<7;i++){const d=fromIdx(ws+i);const D=S.days[d];for(const st of (D&&D.sets)||[])if(st.done)for(const [m,w] of Object.entries(exMus(st.ex)))V[m]+=w}
   for(const [code,d] of extraDays||[])for(const x of planFor(code,d))for(const [m,w] of Object.entries(exMus(x.e.id)))V[m]+=w*x.e.sets;return V}
-function weekPlan(){const ws=weekStart(today());const t0=tIdx(today());const rows=[];const extra=[];const planned=[];
+function weekPlan(){if(!S.profile.useWeek){const V=weekVolume([]);const gaps=Object.keys(MUS).map(m=>({m,v:V[m],tg:MUS_TARGET[m]})).filter(x=>x.v<x.tg*.75).sort((a,b)=>a.v/a.tg-b.v/b.tg);return {rows:[],V,gaps,free:true}}
+  const ws=weekStart(today());const t0=tIdx(today());const rows=[];const extra=[];const planned=[];
   const todayDone=(S.days[today()]?.sets||[]).some(x=>x.done);
   for(let i=t0-ws;i<7;i++){const d=fromIdx(ws+i);const isToday=d===today();
     let code=sessionFor(d);if(isToday&&todayDone){rows.push({d,code,done:true});continue}
@@ -1370,6 +1382,13 @@ function weekPlan(){const ws=weekStart(today());const t0=tIdx(today());const row
   return {rows,V,gaps}}
 const MUS_PICK={chest:['cablefly','pushup'],lats:['pulldown','straightarm'],traps:['dbshrug','facepull'],quads:['legext','gobletsquat'],hams:['legcurl','seatedcurl'],glutes:['hipthrust','abductor'],
   delt_s:['lateral','cablelateral'],delt_r:['facepull','pecdeckrear'],delt_f:['dbohp'],biceps:['hammer','cablecurl'],triceps:['ropepush','ohext'],calves:['calf','seatedcalf'],abs:['cablecrunch','plank'],lowback:['backext'],adductors:['adductor','copenhagen']};
+
+const REGIONS=[['อก',['chest']],['หลัง',['lats','traps']],['ไหล่',['delt_s','delt_f','delt_r']],['แขน',['biceps','triceps']],['ขาหน้า/ก้น',['quads','glutes']],['ขาหลัง',['hams']],['น่อง',['calves']],['แกนกลาง',['abs','lowback']]];
+function readyHTML(R,wp){const rg=REGIONS.map(([n,ms])=>{const r=Math.min(...ms.map(m=>R[m].r)),h=Math.max(...ms.map(m=>R[m].h||0));const v=ms.reduce((a,m)=>a+wp.V[m],0),tg=ms.reduce((a,m)=>a+MUS_TARGET[m],0);return {n,ms,r,h,q:tg?v/tg:1}});
+  const ok=rg.filter(x=>x.r>=85).sort((a,b)=>a.q-b.q),wait=rg.filter(x=>x.r<85).sort((a,b)=>a.r-b.r);const pick=ok.filter(x=>x.q<1).slice(0,2);
+  const plan=planFor('GW',today());let warn='';if(plan.length){const mus=sessionMuscles('GW',today());const low=mus.filter(m=>R[m].r<70);if(low.length)warn=`<p class="hkwarn">⚠️ ท่าในแผน Gymwork วันนี้ใช้ <b>${low.map(m=>MUS[m][0]).join(', ')}</b> ที่ยังฟื้นไม่ถึง 70% · ลดน้ำหนัก/เซ็ต หรือสลับไปเล่นวันอื่น</p>`}
+  return `<h3>วันนี้พร้อมฝึก</h3>${pick.length?`<p class="small">แนะนำเน้น <b>${pick.map(x=>x.n).join(' + ')}</b> · ฟื้นแล้ว และปริมาณสัปดาห์นี้ยังน้อย</p>`:ok.length?'<p class="small">ส่วนที่ฟื้นแล้วได้ปริมาณครบสัปดาห์แล้ว · เล่นเบา หรือ cardio ได้</p>':'<p class="small">ทุกส่วนยังฟื้นไม่เต็ม · วันนี้เหมาะกับ cardio เบา หรือพัก</p>'}
+    <div class="chips rdy">${ok.map(x=>`<span class="rchip ok">✓ ${x.n}</span>`).join('')}${wait.map(x=>`<span class="rchip ${x.r<60?'low':'mid'}">${x.n} ${x.r}%${x.h?` · อีก ~${x.h} ชม.`:''}</span>`).join('')}</div>${warn}`}
 function recClass(x){return x.idle?'idle':x.r>=85?'ok':x.r>=60?'mid':'low'}
 function bodySVG(R){const M=(m,shape)=>`<g class="mu ${recClass(R[m])}" data-mu="${m}">${shape}</g>`;
   const el=(cx,cy,rx,ry,mirror=true)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`+(mirror?`<ellipse cx="${200-cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`:'');
@@ -1395,15 +1414,21 @@ function muscleCard(){const R=recoveryAt(Date.now());S.R=R;const worked=Object.k
     <div class="row small"><span><i class="lg ok"></i>พร้อม ≥85%</span><span><i class="lg mid"></i>กำลังฟื้น 60–84%</span><span><i class="lg low"></i>ล้า &lt;60%</span><span><i class="lg idle"></i>ไม่ได้ใช้</span></div>
     <p class="small" id="muInfo">${worked.length?musInfo(worked[0],R):'ยังไม่มีการเล่นใน 2 สัปดาห์ล่าสุด แตะกล้ามเนื้อเพื่อดูรายละเอียด'}</p>
     ${worked.length?`<div class="chips">${worked.slice(0,8).map(m=>`<button data-muq="${m}">${MUS[m][0]} <span>${R[m].r}%</span></button>`).join('')}</div>`:''}
-    <h3>แผนวันที่เหลือของสัปดาห์</h3><div class="wlist">${rows}</div>
-    ${gapTxt?`<h3>ยังขาดปริมาณสัปดาห์นี้ (รวมที่วางแผนไว้)</h3><div class="wlist">${gapTxt}</div>`:'<p class="ok small">ปริมาณต่อกล้ามเนื้อสัปดาห์นี้ครบตามเป้าแล้ว ✓</p>'}
+    ${wp.free?readyHTML(R,wp):`<h3>แผนวันที่เหลือของสัปดาห์</h3><div class="wlist">${rows}</div>`}
+    ${gapTxt?`<h3>ยังขาดปริมาณสัปดาห์นี้${wp.free?'':' (รวมที่วางแผนไว้)'}</h3><div class="wlist">${gapTxt}</div>`:'<p class="ok small">ปริมาณต่อกล้ามเนื้อสัปดาห์นี้ครบตามเป้าแล้ว ✓</p>'}
     <details><summary>ปริมาณเซ็ตต่อกล้ามเนื้อ สัปดาห์นี้</summary><div class="wlist" style="margin-top:8px">${Object.keys(MUS).map(m=>{const v=wp.V[m],tg=MUS_TARGET[m];return `<div class="vbar"><span>${MUS[m][0]}</span><div class="track"><div class="fill ${v>=tg?'good':''}" style="width:${Math.min(100,v/tg*100)}%"></div></div><span class="num">${f1(v)}/${tg}</span></div>`}).join('')}</div></details>
     <p class="small muted">โมเดลประมาณการ: เซ็ตที่ทำเสร็จ × สัดส่วนที่กล้ามเนื้อทำงาน ฟื้นแบบ exponential กล้ามใหญ่ τ≈${Math.round(30*ageF())} ชม. กล้ามเล็ก ≈${Math.round(24*ageF())} ชม. (ปรับตามอายุ) · เซ็ตต่อสัปดาห์นับท่าหลัก 1 ท่ารอง 0.5 · ใช้ความรู้สึกจริงประกอบด้วย</p></section>`}
+
+function backupBanner(){if(Object.keys(S.days).length<3)return '';let last=0,snz=0;try{last=+localStorage.getItem('ironlog.lastBackup')||0;snz=+localStorage.getItem('ironlog.bkSnooze')||0}catch(e){}
+  const dd=last?Math.floor((Date.now()-last)/864e5):null;if((dd!=null&&dd<7)||Date.now()<snz)return '';
+  return `<section class="card bkban"><span>💾 <b>${dd==null?'ยังไม่ได้สำรองข้อมูลจากแอปนี้':`สำรองข้อมูลล่าสุด ${dd} วันก่อน`}</b></span><p class="small muted">ข้อมูลทั้งหมดอยู่ในเครื่องนี้เครื่องเดียว · บันทึกไฟล์ลง Google Drive หรือ iCloud Drive</p>
+    <div class="row"><button class="btn" data-backup="now">Export ตอนนี้</button><button class="btn ghost" data-backup="later">เตือนพรุ่งนี้</button></div></section>`}
 function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const ma=maAt(ws,tIdx(S.date));
   const code=sessionFor(S.date);const P=code&&PROGRAM[code];
   let train;
   if(!P||code==='REST')train=`<p class="muted">วันพัก · เดินเล่นเบาๆ ยืดเหยียด นอนให้พอ 7 ชม.</p>`;
   else if(code==='Z2'||code==='SPORT'){const c=cardioDay(S.date);train=`<div class="spread"><span><span class="disc ${code==='SPORT'?'yellow':'green'}"></span> ${code==='SPORT'?'กีฬา / คาร์ดิโอ':'Zone 2 cardio'}</span><span class="num">${c.min?c.min+' นาที':'ยังไม่บันทึก'}</span></div>`}
+  else if(code==='GW'&&!planFor('GW').length){const nd=(D.sets||[]).filter(s=>s.done).length;train=`<p class="small">${nd?`ทำแล้ว ${nd} เซ็ต`:'ยังไม่มีท่าวันนี้'} · <button class="linkbtn" data-go="train" style="display:inline;padding:0">นำเข้าจาก Gymwork ›</button></p>`}
   else{const pl=planFor(code);const total=Math.max(1,pl.reduce((s,x)=>s+x.e.sets,0));const done=(D.sets||[]).filter(s=>s.done&&pl.some(x=>x.e.id===s.ex)).length;
     const m=modsFor(code);const chg=Object.keys(m.swap||{}).length+(m.skip||[]).length+(m.add||[]).length+(m.short?1:0);
     train=`<div class="spread"><span><span class="disc ${P.plate}"></span> <b>${P.name}</b> <span class="muted small">${P.th}${chg?' · ปรับแล้ว':''}</span></span><span class="num">${done}/${total} เซ็ต</span></div>
@@ -1414,7 +1439,7 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
     <p class="small">แอปบน Home Screen เก็บข้อมูลแยกจาก Safari ถ้าเคย Export ไว้ (เช่น ใน Google Drive) นำเข้าได้เลย</p>
     <div class="row"><label class="btn" for="impFile2">Import JSON</label><input type="file" id="impFile2" hidden></div>
     <p class="small" id="bkStat2" role="status"></p></section>`;
-  return `${header()}${welcome}${wrapBanner()}${ringCard()}${healthMini()}
+  return `${header()}${welcome}${backupBanner()}${wrapBanner()}${ringCard()}${healthMini()}
   <section class="card"><div class="spread"><h2>พลังงานวันนี้</h2><span class="pill ${left<0?'bad':''}">${left>=0?'เหลือ '+Math.round(left):'เกิน '+Math.round(-left)} kcal</span></div>
     <div class="big" id="kcalBig">${cu(Math.round(tot.kcal))}<small>/ ${T.kcal} kcal</small></div>
     ${meter('Protein',tot.p,T.protein,'g','protein')}${meter('Carb',tot.c,T.carb,'g')}${meter('Fat',tot.f,T.fat,'g')}
@@ -1433,7 +1458,7 @@ function viewToday(){const D=day(),T=targets(),tot=totals(D),ws=weights();const 
 
 function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';const P=PROGRAM[code];
   const plan=scheduledFor(S.date);
-  const chips=CHIPS.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k==='REST'?'พัก':k==='SPORT'?'กีฬา':k==='GW'?'GW':k}</b><span>${k==='REST'?'ไม่เล่นวันนี้':k==='SPORT'?'กีฬา/คาร์ดิโอ':PROGRAM[k].name}${k===plan?' · แผน':''}</span></button>`).join('');
+  const chips=CHIPS.map(k=>`<button class="sess" data-sess="${k}" aria-pressed="${k===code}"><b><span class="disc ${PROGRAM[k].plate}"></span>${k==='REST'?'พัก':k==='SPORT'?'กีฬา':k==='GW'?'GW':k}</b><span>${k==='REST'?'ไม่เล่นวันนี้':k==='SPORT'?'กีฬา/คาร์ดิโอ':PROGRAM[k].name}${k===plan&&S.profile.useWeek?' · แผน':''}</span></button>`).join('');
   let body='';
   if(code==='Z2'){body=cardioCard(D,true)}
   else if(code==='SPORT'){body=cardioCard(D,false,true)}
@@ -1568,7 +1593,7 @@ function viewFood(){const D=day(),T=targets(),tot=totals(D);
       <div class="sugg" id="sugg">${quickChips()}</div>`;
   const ai=`${quick}
     ${S.canImg?`<label class="photo" for="photo"><span class="cam" aria-hidden="true"></span><span>ถ่ายรูปอาหารให้ AI ประเมิน<small>บันทึกให้อัตโนมัติ แก้ทีหลังได้</small></span></label><input type="file" id="photo" accept="image/*" hidden>`
-      :`<p class="small muted">ถ่ายรูปให้ AI ประเมินได้ เมื่อใส่ API key ที่ <button class="linkbtn" data-go="progress" style="display:inline;padding:0">PROGRESS › ตั้งค่า AI</button></p>`}`;
+      :`<p class="small muted">ถ่ายรูปให้ AI ประเมินได้ เมื่อใส่ API key ที่ <button class="linkbtn" data-go="settings" style="display:inline;padding:0">⚙️ ตั้งค่า › AI</button></p>`}`;
   const msg=S.aiErr?`<p class="err" role="status">${esc(S.aiErr)}</p>`:S.aiMsg?`<p class="ok" role="status">${S.aiMsg}</p>`:'';
   const slotSel=`<select id="slot" aria-label="มื้อ">${SLOT_ORDER.map(k=>`<option value="${k}" ${S.slot===k?'selected':''}>${SLOTS[k]}</option>`).join('')}</select>`;
   const pend=mine.map(j=>`<div class="meal pending"><div class="nm">${j.url?`<img src="${j.url}" alt="">`:''}<span>${esc(j.label)}<small>กำลังประเมิน · ${SLOTS[j.slot]}</small></span></div><span class="k">…</span><button class="del" data-canceljob="${j.id}" aria-label="ยกเลิก">×</button></div>`).join('');
@@ -1576,7 +1601,8 @@ function viewFood(){const D=day(),T=targets(),tot=totals(D);
     return `<div class="slot-h"><span>${SLOTS[k]}</span><span>${Math.round(sk)} kcal</span></div>`+ms.map(mealRow).join('')}).join('');
   return `${header()}
   <section class="card"><div class="spread"><h2>${Math.round(tot.kcal)} / ${T.kcal} kcal</h2><span class="pill ${tot.p>=T.protein*.9?'good':''}">Protein ${Math.round(tot.p)}/${T.protein} g</span></div>
-    <div class="row"><span class="small muted">บันทึกเข้ามื้อ</span><div style="flex:1;min-width:120px">${slotSel}</div></div></section>
+    <div class="row"><span class="small muted">บันทึกเข้ามื้อ</span><div style="flex:1;min-width:120px">${slotSel}</div></div>
+    <div class="row"><button class="chipbtn ${D.complete?'on':''}" data-complete="1" aria-pressed="${!!D.complete}">${D.complete?'☑ บันทึกครบแล้ว':'☐ บันทึกครบวันนี้'}</button><span class="small muted">ใช้คำนวณ TDEE จริง เฉพาะวันที่ลงครบ</span></div></section>
   <section class="card"><h2>เพิ่มอาหาร</h2>${ai}${msg}</section>
   ${proteinCard()}
   <section class="card"><div class="spread"><h2>รายการวันนี้</h2><span class="small muted">แตะรายการเพื่อแก้</span></div>${pend}${meals||(pend?'':'<div class="empty">ยังไม่มีรายการ พิมพ์ชื่อเมนูหรือแตะเมนูด้านบน</div>')}</section>
@@ -1633,8 +1659,10 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
     <div class="kpi"><span class="eyebrow">น้ำหนักเฉลี่ย 7 วัน</span><span class="v">${ma?cu(ma,1):'—'}<small>kg</small></span><span class="small muted">${ws.length?`เริ่ม ${f1(ws[0].w)} · เป้า ${p.goalWeight}`:'ยังไม่มีข้อมูล'}</span></div>
     <div class="kpi"><span class="eyebrow">อัตราเปลี่ยน</span><span class="v">${rateTxt}<small>kg/สป.</small></span><span class="pill ${rateCls}">${rateNote}</span></div>
     <div class="kpi"><span class="eyebrow">Protein ถึงเป้า</span><span class="v">${pHit}/${logged.length}<small>วัน</small></span><span class="small muted">จากวันที่บันทึกใน 14 วัน</span></div>
-    <div class="kpi"><span class="eyebrow">TDEE จริง</span><span class="v">${ad.tdee?cu(ad.tdee):'—'}<small>kcal</small></span><span class="small muted">${ad.tdee?`สูตรคาด ${T.tdee}`:esc(ad.need)}</span></div></div>`;
-  let rec='';if(ad.tdee){const sug=Math.max(T.bmr,r10(ad.tdee-p.deficit));
+    <div class="kpi"><span class="eyebrow">TDEE จริง</span><span class="v">${ad.tdee&&!ad.suspect?cu(ad.tdee):'—'}<small>kcal</small></span>${ad.suspect?'<span class="pill warn">ข้อมูลอาหารน่าจะไม่ครบ</span>':`<span class="small muted">${ad.tdee?`สูตรคาด ${T.tdee}`:esc(ad.need)}</span>`}</div></div>`;
+  let rec='';if(ad.suspect){rec=`<section class="card"><h2>ปรับเป้าจากข้อมูลจริง</h2><p class="hkwarn">⚠️ คำนวณ TDEE ได้ <b class="num">${ad.tdee}</b> kcal ซึ่ง${ad.suspect==='low'?`ต่ำกว่าขั้นต่ำทางสรีรวิทยา (BMR × 1.2 = ${ad.lo})`:`สูงเกินจริง (BMR × 2.0 = ${ad.hi})`} → ข้อมูลอาหาร${ad.suspect==='low'?'น่าจะบันทึกไม่ครบ (มื้อที่ลืม น้ำมัน เครื่องดื่ม วันหยุด)':'อาจบันทึกซ้ำ'} · <b>ยังไม่ควรปรับเป้า</b></p>
+    <p class="formula">TDEE = intake − (Δweight/day × 7700) · ใช้ ${ad.n} วัน · ต้องอยู่ระหว่าง ${ad.lo}–${ad.hi}</p><p class="small muted">กด “บันทึกครบวันนี้” ในหน้า FOOD เฉพาะวันที่ลงครบทุกอย่าง ระบบจะคำนวณจากวันเหล่านั้นเท่านั้น</p></section>`}
+  else if(ad.tdee){const sug=Math.max(T.bmr,r10(ad.tdee-p.deficit));
     rec=`<section class="card"><h2>ปรับเป้าจากข้อมูลจริง</h2><p class="small">กินเฉลี่ย <b class="num">${ad.mean}</b> kcal × ${ad.n} วัน · น้ำหนักเปลี่ยน <b class="num">${(ad.slope*7).toFixed(2)}</b> kg/สป. → TDEE ≈ <b class="num">${ad.tdee}</b> kcal</p>
     <p class="formula">TDEE = intake − (Δweight/day × 7700)</p>
     <div class="row"><span>เป้าใหม่ที่แนะนำ <b class="num">${sug}</b> kcal</span>${p.kcalOverride===sug?'<span class="pill good">ใช้อยู่</span>':`<button class="btn" data-setkcal="${sug}">ใช้ค่านี้</button>`}</div></section>`}
@@ -1649,12 +1677,11 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
   const rows=last14.map(d=>({d,v:S.days[d]?totals(S.days[d]).kcal:0}));
   const kChart=logged.length?barChart(rows,T.kcal):'<div class="empty">ยังไม่มีการบันทึกอาหารใน 14 วัน</div>';
   const actOpts=[[1.2,'นั่งทำงาน ไม่ออกกำลัง'],[1.375,'เบา 1–3 วัน/สป.'],[1.55,'ปานกลาง 3–5 วัน/สป.'],[1.725,'หนัก 6–7 วัน/สป.']];
-  return `${header()}${wrappedCard()}${kpi}${healthCard()}${heatCard()}${badgeCard()}${rec}
+  return `${header()}${wrappedCard()}${kpi}${heatCard()}${badgeCard()}${rec}
   <section class="card"><div class="spread"><h2>น้ำหนัก</h2><span class="small muted">90 วันล่าสุด</span></div>${wChart}</section>
   <section class="card"><div class="spread"><h2>แรง (e1RM)</h2>${liftsWith.length?`<div style="min-width:0;max-width:60%"><select id="e1sel" aria-label="เลือกท่า">${liftsWith.map(id=>`<option value="${id}" ${id===sel?'selected':''}>${EX[id].n}</option>`).join('')}</select></div>`:''}</div>
     ${eChart}<p class="formula">e1RM = w × (1 + reps/30)  · Epley, ใช้เฉพาะเซ็ต ≤ 12 reps</p>
     <p class="small muted">ลดน้ำหนักได้ดี = น้ำหนักลง + เอวลด + e1RM คงที่หรือขึ้น · เซ็ตสัปดาห์นี้ <b class="num">${weekSets()}</b></p></section>
-  <section class="card"><div class="spread"><h2>รอบเอว</h2><span class="small muted">cm</span></div>${waistChart}</section>
   <section class="card"><div class="spread"><h2>พลังงาน 14 วัน</h2><span class="small muted">kcal/วัน</span></div>${kChart}
     <p class="small muted">น้ำเงิน = ใกล้เป้า · แดง = เกิน 10% · เทา = ต่ำกว่า 70% (อาจบันทึกไม่ครบ)</p></section>
   ${(()=>{const ws0=weekStart(today());const wk=Array.from({length:8},(_,i)=>{const st=ws0-7*(7-i);return {d:fromIdx(st),...cardioWeek(st)}});const cur=wk[7];
@@ -1664,6 +1691,11 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
     <div class="kpi"><span class="eyebrow">เผาสัปดาห์นี้</span><span class="v">~${cur.kcal}<small>kcal</small></span><span class="small muted">${cur.hiit?`HIIT ${cur.hiit} นาที`:'ค่าประมาณ'}</span></div></div>
     ${any?barChart(wk.map(x=>({d:x.d,v:x.min})),150,{higherBetter:true,every:2}):'<div class="empty">บันทึก cardio ในหน้า TRAIN เพื่อดูแนวโน้ม</div>'}
     <p class="small muted">เป้า 150 นาที/สัปดาห์ (WHO) · HIIT 1 นาที ≈ ระดับหนัก 2 นาที · kcal ไม่บวกเข้าเป้าอาหาร (โหมด A)</p></section>`})()}
+  ${wa.length?`<section class="card"><div class="spread"><h2>รอบเอว</h2><span class="small muted">cm</span></div>${waistChart}</section>`:''}
+  <section class="card"><button class="btn ghost" data-go="settings" style="width:100%">⚙️ ตั้งค่า · เป้าหมาย · ตารางสัปดาห์ · AI · Apple Health · สำรองข้อมูล</button></section>
+  <p class="small muted" style="text-align:center">ตัวเลขเป็นค่าประมาณเพื่อการวางแผน ไม่ใช่คำแนะนำทางการแพทย์</p>`}
+function viewSettings(){const T=targets(),p=S.profile;const actOpts=[[1.2,'นั่งทำงาน ไม่ออกกำลัง'],[1.375,'เบา 1–3 วัน/สป.'],[1.55,'ปานกลาง 3–5 วัน/สป.'],[1.725,'หนัก 6–7 วัน/สป.']];
+  return `${header()}<section class="card"><div class="spread"><h2>⚙️ ตั้งค่า</h2><button class="linkbtn" data-go="progress">‹ กลับ PROGRESS</button></div></section>
   <section class="card"><h2>ตั้งค่าเป้าหมาย</h2>
     <div class="grid2">
       <div class="field"><label for="pAge">อายุ</label><input id="pAge" inputmode="numeric" data-prof="age" value="${p.age}"></div>
@@ -1680,15 +1712,19 @@ function viewProgress(){const T=targets(),p=S.profile,ws=weights(),wa=waists();c
     <p class="formula">TDEE = ${T.bmr} × ${p.activity} ≈ ${T.tdee} → เป้า ${T.kcal} kcal</p>
     <p class="small">เป้าวันละ <b class="num">${T.kcal}</b> kcal · P <b class="num">${T.protein}</b> g · C <b class="num">${T.carb}</b> g · F <b class="num">${T.fat}</b> g</p></section>
   ${weekCard()}
+  ${healthCard()}
   ${settingsCards()}
   <p class="small muted" style="text-align:center">ตัวเลขเป็นค่าประมาณเพื่อการวางแผน ไม่ใช่คำแนะนำทางการแพทย์</p>`}
 function weekCard(){const w=S.profile.week||DEF_PROFILE.week;const opts=[['lift','เวท (ตามลำดับ)'],['UA','Upper A'],['LA','Lower A'],['UB','Upper B'],['LB','Lower B'],['Z2','Zone 2'],['GW','Gymwork'],['SPORT','กีฬา / คาร์ดิโอ'],['REST','พัก']];
   const days=[1,2,3,4,5,6,0];const nl=days.filter(d=>w[d]==='lift').length;
+  const on=!!S.profile.useWeek;
   return `<section class="card"><h2>ตารางสัปดาห์</h2>
-    <div class="weekgrid">${days.map(d=>`<label for="wk${d}">${TH_D[d]}</label><select id="wk${d}" data-week="${d}">${opts.map(([v,l])=>`<option value="${v}" ${w[d]===v?'selected':''}>${l}</option>`).join('')}</select>`).join('')}</div>
-    <div class="grid2"><div class="field"><label for="pAdapt">ลำดับเวท</label><select id="pAdapt" data-prof="adaptive"><option value="1" ${S.profile.adaptive?'selected':''}>ต่อจากที่เล่นจริงล่าสุด</option><option value="0" ${!S.profile.adaptive?'selected':''}>ตายตัวตามวัน</option></select></div>
+    <div class="field"><label for="pUseWeek">วางแผนรายวัน</label><select id="pUseWeek" data-prof="useWeek"><option value="0" ${!on?'selected':''}>ไม่ใช้ตาราง · แนะนำตามการฟื้นตัวของกล้ามเนื้อ</option><option value="1" ${on?'selected':''}>ใช้ตารางสัปดาห์</option></select></div>
+    ${on?'':'<p class="small muted">แต่ละวันเป็น session อิสระ (นำเข้าจาก Gymwork หรือเพิ่มท่าเอง) · หน้า TODAY จะบอกว่ากล้ามเนื้อส่วนไหนพร้อม · วันพักกดชิป “พัก” ในหน้า TRAIN</p>'}
+    <div class="weekgrid" ${on?'':'hidden'}>${days.map(d=>`<label for="wk${d}">${TH_D[d]}</label><select id="wk${d}" data-week="${d}">${opts.map(([v,l])=>`<option value="${v}" ${w[d]===v?'selected':''}>${l}</option>`).join('')}</select>`).join('')}</div>
+    <div class="grid2"><div class="field" ${on?'':'hidden'}><label for="pAdapt">ลำดับเวท</label><select id="pAdapt" data-prof="adaptive"><option value="1" ${S.profile.adaptive?'selected':''}>ต่อจากที่เล่นจริงล่าสุด</option><option value="0" ${!S.profile.adaptive?'selected':''}>ตายตัวตามวัน</option></select></div>
     <div class="field"><label for="pUnit">หน่วยน้ำหนักเริ่มต้น</label><select id="pUnit" data-unitdef="1"><option value="kg" ${S.profile.unit!=='lb'?'selected':''}>kg</option><option value="lb" ${S.profile.unit==='lb'?'selected':''}>lb</option></select></div></div>
-    <p class="small muted">วัน “เวท (ตามลำดับ)” จะเล่น UA → LA → UB → LB ต่อจาก session ล่าสุดที่ทำจริง ถ้าวันไหนไปเล่นกีฬาหรือพัก โปรแกรมจะเลื่อนไปวันเวทถัดไปเอง · ตอนนี้มีวันเวท ${nl} วัน/สัปดาห์${nl<3?' (แนะนำอย่างน้อย 3)':''} · สลับ kg/lb รายท่าได้ที่หัวคอลัมน์ในการ์ดท่า</p></section>`}
+    <p class="small muted" ${on?'':'hidden'}>วัน “เวท (ตามลำดับ)” จะเล่น UA → LA → UB → LB ต่อจาก session ล่าสุดที่ทำจริง ถ้าวันไหนไปเล่นกีฬาหรือพัก โปรแกรมจะเลื่อนไปวันเวทถัดไปเอง · ตอนนี้มีวันเวท ${nl} วัน/สัปดาห์${nl<3?' (แนะนำอย่างน้อย 3)':''} · สลับ kg/lb รายท่าได้ที่หัวคอลัมน์ในการ์ดท่า</p></section>`}
 function settingsCards(){const c=aiCfg();const m=c.model||'claude-haiku-5-5';
   return `<section class="card"><h2>ตั้งค่า AI · ถ่ายรูปอาหาร</h2>
     <div class="field"><label for="aiKey">Anthropic API key</label><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." value="${esc(c.key||'')}"></div>
@@ -1705,14 +1741,15 @@ function settingsCards(){const c=aiCfg();const m=c.model||'claude-haiku-5-5';
     <div class="row"><button class="btn ghost" id="updBtn">อัปเดตแอปตอนนี้</button></div><p class="small" id="updStat" role="status"></p></section>`}
 async function exportData(){const data={app:'iron-log',version:1,exportedAt:new Date().toISOString(),profile:S.profile,days:S.days,myFoods:MYFOODS};
   const name=`iron-log-${today()}.json`;const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
-  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'ส่งออกแล้ว'}}catch(e){if(e&&e.name==='AbortError')return ''}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return 'ดาวน์โหลด '+name}
+  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});markBackup();return 'ส่งออกแล้ว'}}catch(e){if(e&&e.name==='AbortError')return ''}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);markBackup();return 'ดาวน์โหลด '+name}
+function markBackup(){try{localStorage.setItem('ironlog.lastBackup',String(Date.now()))}catch(e){}}
 function importData(text){const j=JSON.parse(text);if(!j||j.app!=='iron-log'||typeof j.days!=='object')throw new Error('ไม่ใช่ไฟล์ของ Iron Log');
   let n=0;for(const [d,v] of Object.entries(j.days)){if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&v&&typeof v==='object'){S.days[d]={kind:'day',date:d,weight:null,waist:null,meals:[],sets:[],cardio:null,session:null,...v,date:d};n++}}
   if(j.profile&&typeof j.profile==='object')S.profile={...DEF_PROFILE,...j.profile};if(j.myFoods&&typeof j.myFoods==='object'){MYFOODS={...MYFOODS,...j.myFoods};saveMyFoods()}saveLocal();return n}
 
 /* ---------- render ---------- */
-const VIEWS={today:viewToday,train:viewTrain,food:viewFood,progress:viewProgress};
+const VIEWS={today:viewToday,train:viewTrain,food:viewFood,progress:viewProgress,settings:viewSettings};
 function render(){pendingRender=false;const anim=!!S.animIn&&fxOn();S.animIn=false;const A=$('#app');A.classList.toggle('anim',anim);A.innerHTML=VIEWS[S.view]();
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===S.view?'page':'false'));try{afterRender(anim)}catch(e){console.error(e)}}
 function go(v){S.view=v;S.animIn=true;render();window.scrollTo(0,0)}
@@ -1745,7 +1782,7 @@ let jobs=[];
 const LBL={kcal:'kcal',p:'Protein g',c:'Carb g',f:'Fat g'};
 const AI_ERR={not_granted:'ยังไม่ได้อนุญาตให้หน้านี้ใช้ Claude ตอนนี้ใช้เมนูลัดหรือกรอกเองได้',sampling_disabled:'บัญชีนี้ใช้ AI ในหน้านี้ไม่ได้',
   rate_limited:'ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่',image_rejected:'รูปนี้ใช้ไม่ได้ ลองรูป JPG/PNG อื่น',images_unavailable:'มุมมองนี้ส่งรูปไม่ได้ พิมพ์ชื่อเมนูแทน',
-  invalid_json:'อ่านผลไม่ได้ ลองอีกครั้ง',refused:'ประเมินรายการนี้ไม่ได้',empty_completion:'ไม่ได้คำตอบ ลองอีกครั้ง',session_expired:'กรุณาเข้าสู่ระบบ Claude ใหม่',no_key:'ยังไม่ได้ใส่ API key',bad_key:'API key ไม่ถูกต้อง ตรวจที่ PROGRESS › ตั้งค่า AI',offline:'ออฟไลน์อยู่',bad_model:'ใช้รุ่นโมเดลนี้ไม่ได้ ลองเปลี่ยนรุ่นในตั้งค่า AI'};
+  invalid_json:'อ่านผลไม่ได้ ลองอีกครั้ง',refused:'ประเมินรายการนี้ไม่ได้',empty_completion:'ไม่ได้คำตอบ ลองอีกครั้ง',session_expired:'กรุณาเข้าสู่ระบบ Claude ใหม่',no_key:'ยังไม่ได้ใส่ API key',bad_key:'API key ไม่ถูกต้อง ตรวจที่ ⚙️ ตั้งค่า › AI',offline:'ออฟไลน์อยู่',bad_model:'ใช้รุ่นโมเดลนี้ไม่ได้ ลองเปลี่ยนรุ่นในตั้งค่า AI'};
 function aiPrompt(img,hint){return `คุณเป็นนักกำหนดอาหารที่รู้จักอาหารไทยดี ประเมินพลังงานและสารอาหารของอาหาร${img?'ในรูป':'ที่ผู้ใช้พิมพ์'}
 ${hint?'ผู้ใช้ระบุ: '+hint:''}
 - แยกเป็นรายการ (ข้าว / กับข้าว / เครื่องดื่ม) ${img?'ประเมินปริมาณจากขนาดจาน ช้อน ที่เห็น':'ถ้าไม่ระบุปริมาณ ใช้ 1 ที่มาตรฐานร้านอาหารไทย'}
@@ -1809,8 +1846,26 @@ function cfPanel(){const c=S.cfCat||'plan';let L=cfList();
   return `<div class="chips cfcat">${CF_CATS.map(([k,t])=>`<button data-cfcat="${k}" aria-pressed="${k===c}">${t}</button>`).join('')}</div>
   <p class="small muted">ต่อ 1 กล่อง ไม่รวมข้าว · แตะเพื่อบันทึก · ${L.length} เมนู</p>
   <div class="cfgrid">${L.map((p,i)=>`<button data-qf="${i}"><b>${p.code}</b><span class="cfn">${p.plan&&c!=='plan'?'⭐ ':''}${esc(p.short)}</span><span class="cfm"><em>P ${+p.p.toFixed(1)}</em> · ${p.kcal} kcal · C ${+p.c.toFixed(1)} · F ${+p.f.toFixed(1)}</span></button>`).join('')}</div>`}
-function foodTabs(){const t=S.qtab||'quick';return `<div class="seg qtabs">${[['quick','ล่าสุด / ใช้บ่อย'],['cf','🥡 CleanFit']].map(([k,l])=>`<button data-qtab="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>`}
-function quickChips(){if((S.qtab||'quick')==='cf')return foodTabs()+cfPanel();const seen=new Set(),rec=[];const ds=Object.keys(S.days).sort().reverse();
+function foodTabs(){const t=S.qtab||'quick';return `<div class="seg qtabs">${[['quick','ล่าสุด'],['tpl','⭐ มื้อประจำ'],['cf','🥡 CleanFit']].map(([k,l])=>`<button data-qtab="${k}" aria-pressed="${k===t}">${l}</button>`).join('')}</div>`}
+
+function prevMealDay(){for(let i=1;i<=7;i++){const d=fromIdx(tIdx(S.date)-i);const D=S.days[d];if(D&&(D.meals||[]).length)return D}return null}
+const sumK=ms=>ms.reduce((a,m)=>a+(+m.kcal||0),0),sumP=ms=>ms.reduce((a,m)=>a+(+m.p||0),0);
+function tplPanel(){const P=prevMealDay();const lbl=P?(tIdx(P.date)===tIdx(S.date)-1?'เมื่อวาน':sd(P.date)):'';const sm=P?(P.meals||[]).filter(m=>m.slot===S.slot):[];
+  const T=S.profile.tpls||[];const cur=(day().meals||[]).filter(m=>m.slot===S.slot);
+  return `${P?`<div class="row">${sm.length?`<button class="chipbtn" data-copyprev="slot">↻ ${SLOTS[S.slot]}${lbl} (${sm.length} · ${Math.round(sumK(sm))} kcal)</button>`:''}<button class="chipbtn" data-copyprev="day">↻ ทั้งวัน${lbl} (${P.meals.length} · ${Math.round(sumK(P.meals))} kcal)</button></div>`:''}
+  ${T.length?`<div class="tpls">${T.map(t=>`<div class="tpl"><button class="tplb" data-tpl="${t.id}"><b>⭐ ${esc(t.name)}</b><small>${t.items.length} รายการ · ${Math.round(sumK(t.items))} kcal · P ${Math.round(sumP(t.items))} g</small></button><button class="del" data-tpldel="${t.id}" aria-label="ลบมื้อประจำ ${esc(t.name)}">×</button></div>`).join('')}</div>`:'<p class="small muted">ยังไม่มีมื้อประจำ · บันทึกอาหารมื้อนี้ตามปกติ แล้วกดปุ่มด้านล่างเพื่อเก็บไว้ใช้ซ้ำ</p>'}
+  ${cur.length?`<button class="chipbtn" data-tplsave="1">⭐ เก็บ${SLOTS[S.slot]}วันนี้เป็นมื้อประจำ (${cur.length} รายการ)</button>`:''}
+  <p class="small muted">แตะมื้อประจำเพื่อเพิ่มทุกรายการเข้ามื้อ${SLOTS[S.slot]} · แก้ปริมาณทีหลังได้</p>`}
+function mealCopy(m,slot){const o={...m,id:uid()};if(slot)o.slot=slot;delete o.conf;return o}
+function foodAct(a){const D=day();
+  if(a.copyprev){const P=prevMealDay();if(!P)return;const ms=a.copyprev==='slot'?P.meals.filter(m=>m.slot===S.slot):P.meals;for(const m of ms)D.meals.push(mealCopy(m,a.copyprev==='slot'?S.slot:null));saveDay();toast(`↻ เพิ่ม ${ms.length} รายการ · ${Math.round(sumK(ms))} kcal`);render();return true}
+  if(a.tpl){const t=(S.profile.tpls||[]).find(x=>x.id===a.tpl);if(!t)return true;for(const m of t.items)D.meals.push(mealCopy(m,S.slot));saveDay();toast(`⭐ ${esc(t.name)} · ${Math.round(sumK(t.items))} kcal`);render();return true}
+  if(a.tpldel){const t=(S.profile.tpls||[]).find(x=>x.id===a.tpldel);if(t&&confirm(`ลบมื้อประจำ “${t.name}”?`)){S.profile.tpls=S.profile.tpls.filter(x=>x!==t);saveLocal();render()}return true}
+  if(a.tplsave){const cur=(D.meals||[]).filter(m=>m.slot===S.slot);if(!cur.length)return true;const def=`${SLOTS[S.slot]}: ${cur.slice(0,2).map(m=>m.name).join(' + ')}${cur.length>2?' …':''}`;
+    const name=prompt('ตั้งชื่อมื้อประจำ',def);if(name==null)return true;S.profile.tpls=[...(S.profile.tpls||[]),{id:uid(),name:name.trim()||def,items:cur.map(m=>{const o={...m};delete o.id;delete o.slot;delete o.conf;return o})}];saveLocal();toast('⭐ เก็บเป็นมื้อประจำแล้ว');render();return true}
+  if(a.complete){D.complete=D.complete?false:true;saveDay();render();return true}
+  return false}
+function quickChips(){if((S.qtab||'quick')==='cf')return foodTabs()+cfPanel();if(S.qtab==='tpl')return foodTabs()+tplPanel();const seen=new Set(),rec=[];const ds=Object.keys(S.days).sort().reverse();
   for(const d of ds){for(const m of (S.days[d].meals||[]).slice().reverse()){const k=normQ(m.name);if(seen.has(k)||!m.name)continue;seen.add(k);rec.push(m);if(rec.length>=8)break}if(rec.length>=8)break}
   S.quick=[...rec.map(m=>({name:m.name,portion:m.portion||'',kcal:Math.round(m.kcal/(m.qty||1)),p:(m.p||0)/(m.qty||1),c:(m.c||0)/(m.qty||1),f:(m.f||0)/(m.qty||1),g:m.g||null,mine:true})),
     ...PRESETS.filter(p=>!seen.has(normQ(p.name))&&!(S.profile.noWhey&&isWhey(p))),...(S.profile.plantFirst?['เต้าหู้แข็ง','น้ำเต้าหู้ ไม่ใส่น้ำตาล','ถั่วแระญี่ปุ่น (ต้ม แกะเปลือก)','เทมเป้'].map(byName).filter(Boolean).filter(p=>!seen.has(normQ(p.name))):[])].slice(0,14);
@@ -1867,6 +1922,8 @@ function ringData(date){const D=S.days[date]||{},T=targets(),tot=totals(D);const
   let mv,txt;
   let rest=false;if(!PROGRAM[code]||code==='REST'){mv=1;rest=true;txt=c?`พัก + ขยับ ${c} นาที`:'พักฟื้นตามแผน 😴'}
   else if(code==='Z2'||code==='SPORT'){const g=code==='SPORT'?45:40;mv=c/g;txt=`${c}/${g} นาที`}
+  else if(code==='GW'){const pl=planFor('GW',date);const total=pl.reduce((s,x)=>s+x.e.sets,0);const done=(D.sets||[]).filter(s=>s.done).length;mv=Math.max(total?done/total:(done?1:0),c/30);
+    txt=total?`${done}/${total} เซ็ต`:done?`${done} เซ็ต`:'';if(c)txt+=(txt?' + ':'')+`${c} นาที`;if(!txt)txt='ยังไม่ได้ออกกำลัง · เป้า 30 นาที'}
   else{const pl=planFor(code,date);const total=Math.max(1,pl.reduce((s,x)=>s+x.e.sets,0));const done=(D.sets||[]).filter(s=>s.done&&pl.some(x=>x.e.id===s.ex)).length;mv=done/total;txt=`${done}/${total} เซ็ต`;if(c)txt+=` + ${c} นาที`}
   const kr=tot.kcal/T.kcal;
   return [{k:'move',lab:rest?'วันพัก':'ออกกำลัง',v:mv,txt,ok:mv>=1,rest},
@@ -2107,7 +2164,7 @@ async function hkExport(){const D=day(),t=totals(D);if(!(D.meals||[]).length){to
   const sent=D.hkSent;D.hkSent=Date.now();saveDay();
   if(ok)toast(`📋 <b>คัดลอกแล้ว</b> — เปิดคำสั่งลัด “Iron Log → Health”<br><span class="small">${o.kcal} kcal · P ${o.protein} · C ${o.carbs} · F ${o.fat}${sent?' · ⚠️ วันนี้เคยส่งแล้ว ส่งซ้ำจะซ้ำใน Health':''}</span>`,4200);
   else hkModal(`<h2>คัดลอกเอง</h2><textarea rows="3" readonly onclick="this.select()">${txt}</textarea><div class="row"><button class="btn" data-hkm="close">ปิด</button></div>`)}
-function healthMini(){const D=day(),H=D.health;if(!H)return '';const r=readiness(S.date);const rb=r&&r.rb,hb=r&&r.hb;
+function healthMini(){const D=day(),H=D.health;if(!H){const used=Object.values(S.days).some(d=>d.health);return used?`<section class="card"><div class="spread"><span>⌚ <b>Apple Health</b> <span class="small muted">ยังไม่ได้นำเข้าวันนี้</span></span><button class="btn small ghost" data-hk="import">นำเข้า</button></div></section>`:''}const r=readiness(S.date);const rb=r&&r.rb,hb=r&&r.hb;
   const cell=(ic,v,l,sub='')=>v==null?'':`<div><span class="hki">${ic}</span><b class="num">${v}</b><span class="small muted">${l}</span>${sub?`<span class="small ${sub[0]}">${sub[1]}</span>`:''}</div>`;
   return `<section class="card"><div class="spread"><h2>⌚ Apple Health</h2><button class="btn small ghost" data-hk="import">อัปเดต</button></div>
     <div class="hkgrid">${cell('👣',H.steps!=null?cu(H.steps):null,'ก้าว')}${cell('🔥',H.active!=null?cu(H.active):null,'active kcal')}
@@ -2210,7 +2267,7 @@ function gwApply(){const rows=S.gwRows||[];const D=day();const done=!!S.profile.
   D.session='GW';S.sess='GW';saveDay();if(S.profile)saveLocal();$('#hkm')&&$('#hkm').remove();
   toast(`🏋️ <b>นำเข้าจาก Gymwork แล้ว</b><br><span class="small">${nl} ท่า${nc?` · cardio ${nc} รายการ`:''}${done?' · ติ๊กว่าทำแล้ว':' · เป็นแผน ยังไม่ติ๊ก'}</span>`);render()}
 async function gwPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}const L=parseGymworkText(t);gwPreview(gwRows(L))}
-function gwShot(){if(!S.canAI){hkModal(`<h2>นำเข้าจากภาพหน้าจอ</h2><p class="small">การอ่านภาพต้องใช้ Anthropic API key (ตั้งที่ PROGRESS › ตั้งค่า AI)</p>
+function gwShot(){if(!S.canAI){hkModal(`<h2>นำเข้าจากภาพหน้าจอ</h2><p class="small">การอ่านภาพต้องใช้ Anthropic API key (ตั้งที่ ⚙️ ตั้งค่า › AI)</p>
     <p class="small"><b>ทางฟรีที่ใช้ได้เลย (Live Text):</b></p><ol class="small"><li>เปิดภาพหน้าจอ Gymwork ในแอปรูปภาพ</li><li>กดค้างที่ชื่อท่าแรก › ลากเลือกถึงท่าสุดท้าย (หรือแตะปุ่มข้อความ › เลือกทั้งหมด) › <b>คัดลอก</b></li><li>กลับมาที่นี่ › <b>📋 วางข้อความ</b></li></ol>
     <div class="row"><button class="btn" data-hkm="gwpaste">📋 วางข้อความ</button><button class="btn ghost" data-hkm="close">ปิด</button></div>`);return}
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
@@ -2242,6 +2299,8 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.wrap)openWrapped(a.wrap);
   else if(a.hk)hkAction(a.hk);
   else if(a.gw)gwAction(a.gw);
+  else if((a.copyprev||a.tpl||a.tpldel||a.tplsave||a.complete)&&foodAct(a)){}
+  else if(a.backup){if(a.backup==='later'){try{localStorage.setItem('ironlog.bkSnooze',String(Date.now()+864e5))}catch(e){}render()}else exportData().then(m=>{if(m)toast('💾 '+m);render()}).catch(()=>toast('ส่งออกไม่สำเร็จ'))}
   else if(a.demo)openDemo(a.demo);
   else if(a.sess){S.sess=a.sess;const D=day();const def=scheduledFor(S.date);D.session=a.sess===def?null:a.sess;saveDay();render()}
   else if(a.unit){const id=a.unit;const u=exUnit(id)==='kg'?'lb':'kg';S.profile.exUnit={...(S.profile.exUnit||{}),[id]:u};
@@ -2372,7 +2431,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='18.1 · 11 ธ.ค. 2026';
+const APP_VERSION='19 · 11 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
