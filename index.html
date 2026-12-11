@@ -424,6 +424,13 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .bmsvg .bmu.ok>*{fill:#5BC26A}.bmsvg .bmu.mid>*{fill:#F2B544}.bmsvg .bmu.low>*{fill:#EF8A87}.bmsvg .bmu.none>*{fill:#4a5058}
 .bmsvg .bmu[data-mu]{cursor:pointer}.bmsvg .bmu.sel>*{stroke:#fff;stroke-width:1.6}
 .anim .bmsvg .bmu{animation:cellin .5s both}
+
+.eqb.eq-machine{color:#8A4B00;background:#FFE3B3}.eqb.eq-cable{color:#14632F;background:#CFF0D9}.eqb.eq-bb{color:#9B1C1C;background:#FBD5D5}
+.eqb.eq-smith{color:#7A2E0E;background:#FCDCC8}.eqb.eq-ez{color:#7E1D5B;background:#F8D3E8}.eqb.eq-trap{color:#9B1C1C;background:#FBD5D5}.eqb.eq-landmine{color:#7A2E0E;background:#FCDCC8}
+.eqb.eq-kb{color:#5B2C91;background:#E6D8F8}.eqb.eq-bw{color:#0E5E6B;background:#CDEFF3}.eqb.eq-band{color:#5C4A00;background:#F5EBAF}
+@media (prefers-color-scheme:dark){
+.eqb.eq-machine{color:#FFC46B;background:#3D2A0C}.eqb.eq-cable{color:#7EE0A0;background:#123222}.eqb.eq-bb,.eqb.eq-trap{color:#FF9B9B;background:#3A1616}
+.eqb.eq-smith,.eqb.eq-landmine{color:#FFB38A;background:#3A2012}.eqb.eq-ez{color:#F5A3D2;background:#3A1430}.eqb.eq-kb{color:#C9A8F5;background:#2A1C40}.eqb.eq-bw{color:#7FDCE8;background:#0F2E33}.eqb.eq-band{color:#EADB7A;background:#33300F}}
 </style>
 </head>
 <body>
@@ -1413,7 +1420,7 @@ const BM_L=['delt_f','delt_s','chest','biceps','abs','quads','adductors'],BM_R=[
 function bmSil(){const m=d=>`<path d="${d}"/><path d="${d}" transform="translate(200,0) scale(-1,1)"/>`;
   return `<g class="bsil"><ellipse cx="100" cy="36" rx="16" ry="20"/><path d="M90,50 L110,50 L112,74 L88,74 Z"/>
     <path d="M78,68 C66,70 56,74 52,86 C48,100 54,112 60,122 L66,152 C68,172 70,188 70,204 L66,222 L134,222 L130,204 C130,188 132,172 134,152 L140,122 C146,112 152,100 148,86 C144,74 134,70 122,68 Z"/>
-    ${m('M56,80 C44,86 40,102 40,120 L36,172 C34,186 30,204 28,222 L24,248 C21,257 19,264 22,270 C27,274 33,271 35,263 L39,247 C43,227 47,207 49,189 L55,152 C57,140 61,126 63,112 Z')}
+    ${m('M56,80 C45,86 41,100 41,116 L39,160 C37,172 35,186 33,198 L30,214 C27,221 26,227 28,232 C32,236 37,233 39,226 L42,213 C45,199 47,186 49,174 L54,146 C56,134 60,122 63,110 Z')}
     ${m('M67,214 C63,242 63,272 67,300 C69,320 67,342 69,364 L73,404 C69,410 60,414 62,421 L93,421 C95,415 93,409 93,403 L95,362 C97,342 97,320 97,300 C99,272 100,242 100,220 Z')}</g>`}
 function bmFront(cls){const M=(m,d,mir=true)=>`<g class="bmu ${cls(m)}" data-mu="${m}"><path d="${d}"/>${mir?`<path d="${d}" transform="translate(200,0) scale(-1,1)"/>`:''}</g>`;
   const N=(d)=>`<g class="bmu none"><path d="${d}"/><path d="${d}" transform="translate(200,0) scale(-1,1)"/></g>`;
@@ -1422,8 +1429,8 @@ function bmFront(cls){const M=(m,d,mir=true)=>`<g class="bmu ${cls(m)}" data-mu=
    +M('delt_f','M64,79 C57,80 53,86 54,94 C55,101 57,106 59,110 C63,104 66,97 69,90 C71,84 69,80 64,79 Z')
    +M('delt_s','M56,83 C50,88 47,97 48,106 C49,111 51,114 54,116 C54,108 54,98 58,88 Z')
    +M('chest','M98,80 C88,78 76,80 70,90 C66,99 69,108 78,112 C87,115 95,113 98,109 Z')
-   +M('biceps','M54,117 C48,127 45,141 45,157 C48,162 52,159 54,151 C57,139 60,127 59,117 Z')
-   +N('M43,174 C37,188 33,205 30,224 C34,226 38,222 40,214 C44,200 48,188 50,178 Z')
+   +M('biceps','M54,114 C49,123 46,134 46,148 C49,153 52,150 54,143 C57,133 59,123 59,114 Z')
+   +N('M44,162 C40,173 37,185 35,198 C38,200 41,197 42,191 C45,181 47,172 49,165 Z')
    +`<g class="bmu ${cls('abs')}" data-mu="abs">${abs}<path d="M84,118 C78,132 76,152 78,178 C80,190 84,194 86,190 L86,121 Z"/><path d="M84,118 C78,132 76,152 78,178 C80,190 84,194 86,190 L86,121 Z" transform="translate(200,0) scale(-1,1)"/></g>`
    +M('quads','M68,224 C64,250 65,276 71,298 C75,302 80,298 81,290 C82,270 80,246 77,226 Z')
    +M('quads','M79.5,224 C77.5,250 79,276 84,298 C88,301 93,296 94,286 C95,262 93,240 90,222 Z')
@@ -1435,8 +1442,8 @@ function bmBack(cls){const M=(m,d,mir=true)=>`<g class="bmu ${cls(m)}" data-mu="
   const N=(d)=>`<g class="bmu none"><path d="${d}"/><path d="${d}" transform="translate(200,0) scale(-1,1)"/></g>`;
   return M('traps','M100,58 C96,63 88,68 76,75 C84,80 92,90 96,106 L100,132 L104,106 C108,90 116,80 124,75 C112,68 104,63 100,58 Z',false)
    +M('delt_r','M64,79 C56,81 51,89 50,99 C50,106 52,111 55,115 C60,108 65,100 69,92 C71,85 69,80 64,79 Z')
-   +M('triceps','M54,118 C48,128 45,142 45,158 C48,163 52,160 54,152 C57,140 60,128 59,118 Z')
-   +N('M43,174 C37,188 33,205 30,224 C34,226 38,222 40,214 C44,200 48,188 50,178 Z')
+   +M('triceps','M54,114 C49,123 46,134 46,148 C49,153 52,150 54,143 C57,133 59,123 59,114 Z')
+   +N('M44,162 C40,173 37,185 35,198 C38,200 41,197 42,191 C45,181 47,172 49,165 Z')
    +M('lats','M76,96 C71,112 72,132 77,150 C83,166 91,177 97,183 L97,134 C91,124 86,110 82,96 Z')
    +M('lowback','M90,152 C88,172 88,190 91,208 L98,208 L98,152 Z')
    +M('glutes','M71,208 C66,222 68,240 80,246 C90,250 98,244 99,234 L99,212 C92,206 81,204 71,208 Z')
@@ -1451,7 +1458,7 @@ function bodyMap(R){const side=S.bodySide||'front';const cls=m=>{const x=R[m];re
   const lab=(m,al)=>{const x=R[m];const c=x.idle?'ok':recClass(x);return `<button class="bml ${al}" data-muq="${m}"><span class="n">${MUS[m][0]}</span><b class="v ${c}">${x.idle?100:x.r}%</b><span class="t">${agoTxt(L[m])}</span></button>`};
   return `<div class="bmwrap"><div class="seg bmseg" role="group" aria-label="ด้านของร่างกาย"><button data-side="front" aria-pressed="${side==='front'}">ด้านหน้า</button><button data-side="back" aria-pressed="${side==='back'}">ด้านหลัง</button></div>
     <div class="bm"><div class="bmcol">${BM_L.map(m=>lab(m,'l')).join('')}</div>
-    <svg class="body bmsvg" viewBox="16 14 168 410" role="img" aria-label="แผนที่การฟื้นตัวของกล้ามเนื้อ ${side==='front'?'ด้านหน้า':'ด้านหลัง'}">${bmSil()}${side==='front'?bmFront(cls):bmBack(cls)}</svg>
+    <svg class="body bmsvg" viewBox="20 14 160 410" role="img" aria-label="แผนที่การฟื้นตัวของกล้ามเนื้อ ${side==='front'?'ด้านหน้า':'ด้านหลัง'}">${bmSil()}${side==='front'?bmFront(cls):bmBack(cls)}</svg>
     <div class="bmcol">${BM_R.map(m=>lab(m,'r')).join('')}</div></div></div>`}
 
 function recClass(x){return x.idle?'idle':x.r>=85?'ok':x.r>=60?'mid':'low'}
@@ -1555,7 +1562,7 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const min
       <input inputmode="decimal" aria-label="น้ำหนักเซ็ต ${i+1}" id="w-${e.id}-${i}" data-k="w" value="${shownW(s,u)??''}" placeholder="${phW}">
       <span class="x">×</span><input inputmode="numeric" aria-label="จำนวนครั้งเซ็ต ${i+1}" id="r-${e.id}-${i}" data-k="r" value="${s.r??''}" placeholder="${phR}">
       <button class="chk" data-chk aria-pressed="${!!s.done}" aria-label="เสร็จเซ็ต ${i+1}">✓</button></div>`}).join('');
-  return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${EQ[e.id]?`<b class="eqb">${EQUIP[EQ[e.id]]}</b> `:''}${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
+  return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${EQ[e.id]?`<b class="eqb eq-${EQ[e.id]}">${EQUIP[EQ[e.id]]}</b> `:''}${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
     ${slot&&slot.orig?`<span class="pill warn">แทน ${esc(slot.orig.n)}</span> `:''}${slot&&slot.added?'<span class="pill warn">เพิ่มวันนี้</span> ':''}${best?`<span class="pill">e1RM ${Math.round(best)}</span>`:''}
     ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
@@ -2453,7 +2460,7 @@ app.addEventListener('change',e=>{const t=e.target;
 /* ---------- rest timer ---------- */
 let restEnd=0,restDur=1,restTick=null;
 function exOption(id,attr,extra=''){const e=EX[id];const last=lastDoneDate(id);const es=e1rmSeries(id);const b=es.length?es[es.length-1].w:0;
-  return `<button class="sg" ${attr}><span class="sn">${esc(e.n)}${EQ[id]?` <b class="eqb">${EQUIP[EQ[id]]}</b>`:''}${extra}<small>${esc(e.th)} · ${e.sets}×${e.lo}–${e.hi}${last?' · ล่าสุด '+sd(last):''}${b?' · e1RM '+Math.round(b):''}</small></span>${figKey(id)?'<span class="mini">'+artHTML(id,'b')+'</span>':''}</button>`}
+  return `<button class="sg" ${attr}><span class="sn">${esc(e.n)}${EQ[id]?` <b class="eqb eq-${EQ[id]}">${EQUIP[EQ[id]]}</b>`:''}${extra}<small>${esc(e.th)} · ${e.sets}×${e.lo}–${e.hi}${last?' · ล่าสุด '+sd(last):''}${b?' · e1RM '+Math.round(b):''}</small></span>${figKey(id)?'<span class="mini">'+artHTML(id,'b')+'</span>':''}</button>`}
 function sheetOpen(title,sub,html){const sh=$('#sheet');sh.innerHTML=`<div class="in" role="dialog" aria-modal="true" aria-labelledby="shTtl"><div class="spread"><div><h2 id="shTtl">${title}</h2><p class="small muted">${sub}</p></div><button class="iconbtn" id="demoClose" aria-label="ปิด">×</button></div>${html}</div>`;sh.hidden=false;$('#demoClose').focus()}
 let PICK={eq:'all',q:''};
 function eqChips(ids){const have=new Set(ids.map(id=>EQ[id]).filter(Boolean));
@@ -2496,7 +2503,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19.1 · 11 ธ.ค. 2026';
+const APP_VERSION='19.2 · 11 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
