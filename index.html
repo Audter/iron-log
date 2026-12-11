@@ -2189,9 +2189,9 @@ function gwRows(list){return list.map(x=>{const c=gwCardio(x.name);if(c&&(x.min|
 const gwExOptions=sel=>{const all=Object.values(EX).sort((a,b)=>a.n.localeCompare(b.n));return `<option value="">— ไม่นำเข้า —</option>`+all.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.n)}</option>`).join('')};
 function gwPreview(rows,meta={}){S.gwRows=rows;if(!rows.length){hkModal(`<h2>อ่านรายการท่าไม่ได้</h2><p class="small">ลองคัดลอกข้อความจากภาพหน้าจอ Gymwork ใหม่ (กดค้างที่ข้อความ › เลือกทั้งหมด › คัดลอก) แล้ววางที่นี่</p>
     <textarea id="gwTxt" rows="8" placeholder="Chest Press Machine&#10;4 sets · 31 kg · 10 reps"></textarea><div class="row"><button class="btn" data-hkm="gwparse">ตรวจข้อมูล</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`);return}
-  const done=S.gwDone!==false;
+  const done=!!S.profile.gwDone;
   hkModal(`<h2>🏋️ นำเข้าจาก Gymwork${meta.day?` · ${esc(meta.day)}`:''}</h2>
-    <div class="seg qtabs gwmode"><button data-hkm="gwmode1" aria-pressed="${done}">✓ ทำเสร็จแล้ว</button><button data-hkm="gwmode0" aria-pressed="${!done}">แผนวันนี้ (ยังไม่ติ๊ก)</button></div>
+    <div class="seg qtabs gwmode"><button data-hkm="gwmode0" aria-pressed="${!done}">แผนวันนี้ (ยังไม่ติ๊ก)</button><button data-hkm="gwmode1" aria-pressed="${done}">✓ เล่นเสร็จแล้ว</button></div>
     <div class="gwlist">${rows.map((x,i)=>x.kind==='cardio'?`<div class="gwrow"><div class="gwn">${esc(x.name)} <span class="small muted">→ cardio</span></div>
       <div class="gwin"><select data-gwf="ctype" data-i="${i}">${Object.entries(CARDIO_TYPES).map(([k,v])=>`<option value="${k}" ${k===x.ctype?'selected':''}>${v[0]}</option>`).join('')}</select><input data-gwf="min" data-i="${i}" inputmode="numeric" value="${x.min||''}" aria-label="นาที"><span class="small">นาที</span></div></div>`
       :`<div class="gwrow ${x.id?'':'warn'}"><div class="gwn">${esc(x.name)}${x.id&&x.score<1?' <span class="small muted">(จับคู่อัตโนมัติ ตรวจด้วย)</span>':''}</div>
@@ -2199,14 +2199,14 @@ function gwPreview(rows,meta={}){S.gwRows=rows;if(!rows.length){hkModal(`<h2>อ
       <div class="gwin"><input data-gwf="sets" data-i="${i}" inputmode="numeric" value="${x.sets||''}" aria-label="เซ็ต"><span class="small">เซ็ต ×</span><input data-gwf="w" data-i="${i}" inputmode="decimal" value="${x.w??''}" aria-label="น้ำหนัก"><span class="small">${x.u}</span><span class="small">×</span><input data-gwf="r" data-i="${i}" inputmode="numeric" value="${x.r??''}" aria-label="ครั้ง"><span class="small">ครั้ง</span></div></div>`).join('')}</div>
     <p class="small muted">บันทึกลงวัน ${fmtDate(S.date)} เป็น session “Gymwork” (ไม่เลื่อนลำดับ UA→LA→UB→LB) · ท่าที่จับคู่เองแอปจะจำไว้ครั้งหน้า · นำเข้าซ้ำได้ ค่าเดิมจะถูกแทนที่</p>
     <div class="row"><button class="btn" data-hkm="gwapply">นำเข้า ${rows.filter(x=>x.kind==='cardio'||x.id).length} รายการ</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`)}
-function gwApply(){const rows=S.gwRows||[];const D=day();const done=S.gwDone!==false;const m=modsFor('GW',S.date,true);m.add=m.add||[];m.sets=m.sets||{};
+function gwApply(){const rows=S.gwRows||[];const D=day();const done=!!S.profile.gwDone;const m=modsFor('GW',S.date,true);m.add=m.add||[];m.sets=m.sets||{};
   const al=S.profile.gwAlias||(S.profile.gwAlias={});let nl=0,nc=0;
   for(const x of rows){if(x.kind==='cardio'){if(!done)continue;const L=ensureCardioLog(D);const id='gw-'+x.ctype+'-'+x.min;if(!L.some(c=>c.id===id))L.push({id,type:x.ctype,min:+x.min||0,hr:null,kcal:null,src:'gymwork'});nc++;continue}
     if(!x.id)continue;const auto=gwMatch(x.name);if(auto.id!==x.id||auto.score<1)al[gwNorm(x.name)]=x.id;
     if(!m.add.includes(x.id))m.add.push(x.id);const n=Math.max(1,Math.min(10,+x.sets||EX[x.id].sets));m.sets[x.id]=n;
     D.sets=(D.sets||[]).filter(s=>!(s.ex===x.id&&s.i>=n));
     for(let i=0;i<n;i++){let s=D.sets.find(q=>q.ex===x.id&&q.i===i);if(!s){s={ex:x.id,i};D.sets.push(s)}
-      if(x.w!=null&&x.w!=='')s.w=+x.w;if(x.r!=null&&x.r!=='')s.r=+x.r;s.u=x.u==='lb'?'lb':'kg';if(done&&!s.done){s.done=true;s.t=Date.now()}}nl++}
+      if(x.w!=null&&x.w!=='')s.w=+x.w;if(x.r!=null&&x.r!=='')s.r=+x.r;s.u=x.u==='lb'?'lb':'kg';if(done){if(!s.done){s.done=true;s.t=Date.now()}}else{s.done=false;delete s.t;delete s.pr}}nl++}
   D.session='GW';S.sess='GW';saveDay();if(S.profile)saveLocal();$('#hkm')&&$('#hkm').remove();
   toast(`🏋️ <b>นำเข้าจาก Gymwork แล้ว</b><br><span class="small">${nl} ท่า${nc?` · cardio ${nc} รายการ`:''}${done?' · ติ๊กว่าทำแล้ว':' · เป็นแผน ยังไม่ติ๊ก'}</span>`);render()}
 async function gwPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}const L=parseGymworkText(t);gwPreview(gwRows(L))}
@@ -2216,14 +2216,17 @@ function gwShot(){if(!S.canAI){hkModal(`<h2>นำเข้าจากภาพ
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
   inp.onchange=async()=>{if(!inp.files.length)return;hkModal(`<h2>กำลังอ่านภาพ ${inp.files.length} รูป…</h2><p class="small muted">ใช้เวลาประมาณ 5–15 วินาที</p>`);
     try{const r=await gwFromImages(inp.files);gwPreview(gwRows(r.list),{day:r.day})}catch(e){hkModal(`<h2>อ่านภาพไม่สำเร็จ</h2><p class="small">${esc((AI_ERR&&AI_ERR[e.code])||e.message||e.code||'ลองใหม่')}</p><div class="row"><button class="btn" data-hkm="gwpaste">📋 วางข้อความแทน</button><button class="btn ghost" data-hkm="close">ปิด</button></div>`)}};inp.click()}
-function gwCard(){const m=modsFor('GW');const n=(m.add||[]).length;
+function gwCard(){const m=modsFor('GW');const n=(m.add||[]).length;const ids=planFor('GW').map(x=>x.e.id);const ss=(day().sets||[]).filter(s=>ids.includes(s.ex));const nd=ss.filter(s=>s.done).length;
   return `<section class="card gwcard"><div class="spread"><h2>Gymwork</h2><span class="pill">${n?`${n} ท่า`:'ยังไม่มีท่า'}</span></div>
     <div class="row"><button class="btn" data-gw="shot">📷 ภาพหน้าจอ</button><button class="btn ghost" data-gw="paste">📋 วางข้อความ</button><button class="chipbtn" data-addpick="GW">+ เพิ่มท่า</button>${n?`<button class="chipbtn" data-resetmods="GW">↺ ล้าง</button>`:''}</div>
+    ${ss.length?`<div class="row">${nd<ss.length?`<button class="chipbtn" data-gw="tickall">✓ เล่นครบทุกเซ็ต (${ss.length-nd})</button>`:''}${nd?`<button class="chipbtn" data-gw="untick">เอาติ๊กออกทั้งหมด (${nd})</button>`:''}</div>`:''}
     <p class="small muted">โปรแกรมมาจาก Gymwork · Iron Log ใช้นับเซ็ตต่อกล้ามเนื้อ, % การฟื้นตัว, PR และวงแหวน · session นี้ไม่เลื่อนลำดับ UA→LA→UB→LB</p></section>`}
-function gwAction(k){if(k==='shot')gwShot();else if(k==='paste')gwPaste()}
+function gwAction(k){if(k==='shot')gwShot();else if(k==='paste')gwPaste();else if(k==='tickall'||k==='untick'){const D=day();const ids=planFor('GW').map(x=>x.e.id);let n=0;
+  for(const s of D.sets||[]){if(!ids.includes(s.ex))continue;if(k==='tickall'&&!s.done&&(s.w!=null||s.r!=null)){s.done=true;s.t=Date.now();n++}else if(k==='untick'&&s.done){s.done=false;delete s.t;delete s.pr;n++}}
+  saveDay();toast(k==='tickall'?`✓ ติ๊ก ${n} เซ็ต`:`เอาติ๊กออก ${n} เซ็ต`);render()}}
 document.addEventListener('click',e=>{const b=e.target.closest('#hkm [data-hkm]');if(!b)return;const k=b.dataset.hkm;
   if(k==='gwparse'){gwPreview(gwRows(parseGymworkText($('#gwTxt').value)))}else if(k==='gwpaste'){gwPaste()}
-  else if(k==='gwmode1'||k==='gwmode0'){S.gwDone=k==='gwmode1';gwPreview(S.gwRows||[])}else if(k==='gwapply')gwApply()});
+  else if(k==='gwmode1'||k==='gwmode0'){S.profile.gwDone=k==='gwmode1'?1:0;saveLocal();gwPreview(S.gwRows||[])}else if(k==='gwapply')gwApply()});
 document.addEventListener('change',e=>{const t=e.target.closest('#hkm [data-gwf]');if(!t||!S.gwRows)return;const x=S.gwRows[+t.dataset.i];if(!x)return;const f=t.dataset.gwf;
   if(f==='id'){x.id=t.value||null;x.score=1;t.closest('.gwrow').classList.toggle('warn',!x.id)}else if(f==='ctype')x.ctype=t.value;else x[f]=t.value===''?null:+t.value});
 
@@ -2369,7 +2372,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='18 · 11 ธ.ค. 2026';
+const APP_VERSION='18.1 · 11 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
