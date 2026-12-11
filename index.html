@@ -450,7 +450,7 @@ const PROGRAM={
   Z2:{name:'Zone 2',th:'เดินเร็ว Zone 2 ที่คอนโด ~45 นาที',plate:'green',wd:'ศ.',ex:[]}
 };
 const ORDER=['UA','LA','UB','LB','Z2'];
-const WD_SESSION={1:'UA',2:'LA',3:'UB',4:'LB',5:'Z2'};
+
 const EX={};ORDER.forEach(k=>PROGRAM[k].ex.forEach(e=>EX[e.id]=e));
 const MAIN_LIFTS=['bench','squat','deadlift','ohp','row','rdl','hipthrust'];
 PROGRAM.REST={name:'พัก',th:'วันนี้ไม่เล่นเวท',plate:'white',wd:'',ex:[]};
@@ -1692,7 +1692,7 @@ function settingsCards(){const c=aiCfg();const m=c.model||'claude-haiku-5-5';
     <div class="row"><button class="btn ghost" id="updBtn">อัปเดตแอปตอนนี้</button></div><p class="small" id="updStat" role="status"></p></section>`}
 async function exportData(){const data={app:'iron-log',version:1,exportedAt:new Date().toISOString(),profile:S.profile,days:S.days,myFoods:MYFOODS};
   const name=`iron-log-${today()}.json`;const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
-  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return 'ส่งออกแล้ว'}}catch(e){if(e&&e.name==='AbortError')return ''}
+  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'ส่งออกแล้ว'}}catch(e){if(e&&e.name==='AbortError')return ''}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return 'ดาวน์โหลด '+name}
 function importData(text){const j=JSON.parse(text);if(!j||j.app!=='iron-log'||typeof j.days!=='object')throw new Error('ไม่ใช่ไฟล์ของ Iron Log');
   let n=0;for(const [d,v] of Object.entries(j.days)){if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&v&&typeof v==='object'){S.days[d]={kind:'day',date:d,weight:null,waist:null,meals:[],sets:[],cardio:null,session:null,...v,date:d};n++}}
@@ -1750,7 +1750,7 @@ function saveMyFoods(){try{localStorage.setItem(MFK,JSON.stringify(MYFOODS))}cat
 function myList(){return Object.values(MYFOODS).map(x=>({...x,mine:true,keys:[normQ(x.name)]}))}
 function rememberMeal(m){if(!m||!m.edited||!m.name)return;const q=m.qty||1;const k=normQ(m.name);if(k.length<2)return;
   MYFOODS[k]={name:m.name.trim().slice(0,60),portion:m.portion||'',kcal:Math.round(m.kcal/q),p:+(m.p/q).toFixed(1),c:+(m.c/q).toFixed(1),f:+(m.f/q).toFixed(1),g:m.g||null,t:Date.now()};saveMyFoods()}
-const UNIT_RE=/(ที่|จาน|ชาม|ถ้วย|แก้ว|ฟอง|ลูก|ชิ้น|ทัพพี|ห่อ|ไม้|สกู๊ป|ซอง|กล่อง|ขวด|กระป๋อง|ฝัก|คู่|ช้อนโต๊ะ|ช้อนชา|กำมือ|ถุง)/;
+
 function parseQty(text){let t=String(text||'');let qty=null,grams=null;
   let m=t.match(/(\d+(?:\.\d+)?)\s*(g|กรัม|ก\.)(?![a-zA-Zก-๙])/i);if(m){grams=+m[1];t=t.replace(m[0],' ')}
   if(!m){m=t.match(/(?:[x×]\s*(\d+(?:\.\d+)?))|(\d+(?:\.\d+)?)(?![-\d.])\s*(?:[x×]|ที่|จาน|ชาม|ถ้วย|แก้ว|ฟอง|ลูก|ชิ้น|ทัพพี|ห่อ|ไม้|สกู๊ป|ซอง|กล่อง|ขวด|กระป๋อง|ฝัก|คู่|ช้อนโต๊ะ|ช้อนชา|กำมือ|ถุง)?/i);
@@ -2024,7 +2024,7 @@ async function shareWrapped(ym){const st=monthStats(ym);const c=document.createE
   x.font=`500 34px ${F}`;x.fillText(`ออกกำลังกาย ${st.active} วัน · ${st.prs[0]?'PR เด่น: '+(EX[st.prs[0].id]?EX[st.prs[0].id].n:''):'สม่ำเสมอคือชัยชนะ'}`,80,1200);
   x.globalAlpha=.6;x.font=`500 28px ${F}`;x.fillText('audter.github.io/iron-log',80,1270);x.globalAlpha=1;
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));const name=`iron-log-wrapped-${ym}.png`;
-  try{const f=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const f=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function afterRender(anim){if(anim)countUp($('#app'));animRings();if(S.view==='today'||S.view==='progress')checkBadges()}
 
@@ -2103,8 +2103,8 @@ function healthMini(){const D=day(),H=D.health;if(!H)return '';const r=readiness
     ${r&&r.f>1?`<p class="hkwarn">⚠️ วันนี้ร่างกายฟื้นตัวช้ากว่าปกติ ~${Math.round((r.f-1)*100)}% (${r.notes.join(' · ')}) — แผนที่กล้ามเนื้อปรับให้แล้ว ถ้าเล่นหนัก ลดน้ำหนักหรือเซ็ตลงได้</p>`
       :r&&H.sleep!=null?'<p class="small good-t">พร้อมฝึก ✓ ค่าการฟื้นตัวอยู่ในเกณฑ์ปกติ</p>':''}
     ${H.strengthMin?`<p class="small muted">Workout เวทจาก Apple Watch: ${H.strengthMin} นาที</p>`:''}</section>`}
-function healthCard(){const H=(S.days[today()]||{}).health;
-  return `<section class="card"><div class="spread"><h2>⌚ Apple Health</h2><span class="small muted">${H&&H.at?'ล่าสุด '+new Date(H.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'ยังไม่เชื่อม'}</span></div>
+function healthCard(){const hk=Object.values(S.days).filter(d=>d.health&&d.health.at).sort((a,b)=>b.health.at-a.health.at)[0];const H=hk&&hk.health;
+  return `<section class="card"><div class="spread"><h2>⌚ Apple Health</h2><span class="small muted">${H&&H.at?'ล่าสุด '+new Date(H.at).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ยังไม่เชื่อม'}</span></div>
     <div class="row"><button class="btn" data-hk="import">⬇ นำเข้าจาก Health</button><button class="btn ghost" data-hk="export">⬆ ส่งอาหารวันนี้ไป Health</button></div>
     <p class="small muted">ผ่านแอป “คำสั่งลัด” (Shortcuts) — เว็บแอปเข้าถึง HealthKit ตรงๆ ไม่ได้ · ข้อมูลไม่ออกจากเครื่อง</p>
     <details class="hkguide"><summary>ตั้งค่าคำสั่งลัด 1: Health → Iron Log (ทำครั้งเดียว)</summary><ol>
@@ -2279,7 +2279,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='17 · 10 ธ.ค. 2026';
+const APP_VERSION='17.1 · 11 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
