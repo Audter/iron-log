@@ -432,6 +432,7 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .eqb.eq-machine{color:#FFC46B;background:#3D2A0C}.eqb.eq-cable{color:#7EE0A0;background:#123222}.eqb.eq-bb,.eqb.eq-trap{color:#FF9B9B;background:#3A1616}
 .eqb.eq-smith,.eqb.eq-landmine{color:#FFB38A;background:#3A2012}.eqb.eq-ez{color:#F5A3D2;background:#3A1430}.eqb.eq-kb{color:#C9A8F5;background:#2A1C40}.eqb.eq-bw{color:#7FDCE8;background:#0F2E33}.eqb.eq-band{color:#EADB7A;background:#33300F}}
 .gwsets{display:flex;flex-wrap:wrap;gap:4px}.gwsets span{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-variant-numeric:tabular-nums}
+.setbtns{display:flex;justify-content:space-between;gap:8px}.linkbtn.del{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -1551,7 +1552,7 @@ function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';c
   return `${header()}<div class="sessions" role="group" aria-label="เลือกโปรแกรม">${chips}</div>${body}`}
 
 function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const mine=(D.sets||[]).filter(s=>s.ex===e.id);
-  const n=Math.max(e.sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
+  const n=setCount(e,D);
   const best=mine.filter(s=>s.done&&s.w>0&&s.r>0&&s.r<=12).reduce((m,s)=>Math.max(m,e1rm(wKg(s),s.r)),0);
   let hint;if(sg.lp){hint=`ครั้งก่อน ${sd(sg.lp.date)}: ${sg.lp.sets.map(s=>`${shownW(s,u)}×${s.r}`).join(', ')} ${u} → วันนี้ <b>${sg.w} ${u}</b>${sg.up?' <span class="up">▲ เพิ่มน้ำหนัก</span>':''}`}
   else hint=`ครั้งแรก: เลือกน้ำหนักที่ทำได้ ${e.hi} ครั้งโดยยังเหลือแรง 2–3 ครั้ง`;
@@ -1569,7 +1570,8 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const min
     ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
     <div class="colhead"><span>#</span><button class="unitbtn" data-unit="${e.id}" aria-label="สลับหน่วยน้ำหนักเป็น ${u==='kg'?'lb':'kg'}">${u.toUpperCase()} ⇄</button><span></span><span>REPS</span><span></span></div>
-    <div class="sets">${rows}</div><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button></article>`}
+    <div class="sets">${rows}</div><div class="setbtns"><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button>${n>1?`<button class="linkbtn del" data-delset="${e.id}">− ลบเซ็ตสุดท้าย</button>`:''}</div></article>`}
+function setCount(e,D){const o=((D&&D.setN)||{})[e.id];if(o!=null)return o;const mine=((D&&D.sets)||[]).filter(s=>s.ex===e.id);return Math.max(e.sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0))}
 
 const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],hiit:['HIIT',8],
   walk:['เดินทั่วไป ~4.5–5 km/h',3.5],tmwalk:['ลู่วิ่ง · เดิน 4–5 km/h',3.5],tmbrisk:['ลู่วิ่ง · เดินเร็ว 5.5–6.3 km/h',4.8],incline:['ลู่วิ่ง · เดินชัน 3–5%',5.3],tmhill:['ลู่วิ่ง · เดินชัน 6–15% (12-3-30)',8],
@@ -2430,8 +2432,11 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
     if(!s.done){if(s.w==null){const v=num(wi.placeholder);if(v!=null){s.w=v;s.u=exUnit(ex.id);wi.value=v}}if(s.r==null){const v=num(ri.placeholder);if(v!=null){s.r=v;ri.value=v}}
       if(s.w==null||s.r==null){(s.w==null?wi:ri).focus();return}}
     s.done=!s.done;if(!s.done)delete s.pr;if(s.done){s.t=Date.now();checkPR(s,ex,t);const cc=S.sess||sessionFor(S.date);if(LIFT_ROT.includes(cc))D.doneSession=cc}row.classList.toggle('done',s.done);t.setAttribute('aria-pressed',s.done);saveDay();if(s.done)startRest(ex.rest,ex.n,ex.id)}
-  else if(a.addset){const D=day();const mine=D.sets.filter(s=>s.ex===a.addset);const n=Math.max(EX[a.addset].sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0));
-    D.sets.push({ex:a.addset,i:n,w:null,r:null,done:false});saveDay();render()}
+  else if(a.addset){const D=day();const pe=(planFor(sessionFor(S.date)).find(x=>x.e.id===a.addset)||{}).e||EX[a.addset];const n=setCount(pe,D);
+    D.sets=D.sets.filter(s=>!(s.ex===a.addset&&s.i>=n));D.sets.push({ex:a.addset,i:n,w:null,r:null,done:false});if(D.setN&&D.setN[a.addset]!=null)D.setN[a.addset]=n+1;saveDay();render()}
+  else if(a.delset){const D=day();const id=a.delset;const pe=(planFor(sessionFor(S.date)).find(x=>x.e.id===id)||{}).e||EX[id];const n=setCount(pe,D);if(n<=1)return;
+    const last=D.sets.find(s=>s.ex===id&&s.i===n-1);if(last&&last.done&&!confirm(`ลบเซ็ตที่ ${n} (${last.w??'-'}×${last.r??'-'}) ที่ติ๊กแล้ว?`))return;
+    D.sets=D.sets.filter(s=>!(s.ex===id&&s.i>=n-1));D.setN=D.setN||{};D.setN[id]=n-1;saveDay();render()}
   else if(a.pc!=null){const o=S.pcombos&&S.pcombos[+a.pc];if(o){addFoods(o.parts.map(x=>mealFrom(x.it,x.q)));render();scrollToEdit()}}
   else if(a.pall){const it=proteinPool().find(x=>x.name===a.pall);if(it){addFoods([mealFrom(it)]);render();scrollToEdit()}}
   else if(a.qtab){S.qtab=a.qtab;const el=$('#sugg');if(el)el.innerHTML=quickChips()}
@@ -2528,7 +2533,7 @@ $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-swapto]
   else if(a.addex){m.add.push(a.addex)}
   saveDay();closeDemo();render()});
 function nextUp(exId){const code=S.sess||sessionFor(S.date);const P=PROGRAM[code];if(!P)return null;const D=day();const L=planFor(code).map(x=>x.e);const i=L.findIndex(e=>e.id===exId);if(i<0)return null;
-  for(let k=i;k<L.length;k++){const e=L[k];const mine=D.sets.filter(x=>x.ex===e.id);const n=Math.max(e.sets,mine.reduce((m,x)=>Math.max(m,x.i+1),0));
+  for(let k=i;k<L.length;k++){const e=L[k];const mine=D.sets.filter(x=>x.ex===e.id);const n=setCount(e,D);
     for(let j=0;j<n;j++){const s=mine.find(x=>x.i===j);if(!s||!s.done)return {e,set:j+1,same:k===i}}}return null}
 function startRest(sec,name,exId){restEnd=Date.now()+sec*1000;restDur=sec;const r=$('#rest');r.hidden=false;r.classList.remove('done');$('#restLbl').textContent='พัก · '+name;
   const nx=exId?nextUp(exId):null;$('#restNext').innerHTML=nx&&figKey(nx.e.id)?`<button type="button" class="nx" data-demo="${nx.e.id}" aria-label="ดูท่า ${esc(nx.e.n)}">${artHTML(nx.e.id)}</button>`:'';
@@ -2540,7 +2545,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19.4 · 14 ธ.ค. 2026';
+const APP_VERSION='19.5 · 14 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
