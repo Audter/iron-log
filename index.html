@@ -431,6 +431,7 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 @media (prefers-color-scheme:dark){
 .eqb.eq-machine{color:#FFC46B;background:#3D2A0C}.eqb.eq-cable{color:#7EE0A0;background:#123222}.eqb.eq-bb,.eqb.eq-trap{color:#FF9B9B;background:#3A1616}
 .eqb.eq-smith,.eqb.eq-landmine{color:#FFB38A;background:#3A2012}.eqb.eq-ez{color:#F5A3D2;background:#3A1430}.eqb.eq-kb{color:#C9A8F5;background:#2A1C40}.eqb.eq-bw{color:#7FDCE8;background:#0F2E33}.eqb.eq-band{color:#EADB7A;background:#33300F}}
+.gwsets{display:flex;flex-wrap:wrap;gap:4px}.gwsets span{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -623,6 +624,7 @@ const MORE=[
  ['ropepush','Rope Pushdown','กดเชือกหลังแขน',2,12,15,2.5,60,0,'pushdown',['ศอกนิ่งข้างลำตัว','แยกเชือกออกที่ด้านล่าง'],'cable','triceps'],
  ['ezfrench','EZ-bar French Press','ยกบาร์ EZ เหนือศีรษะเหยียดแขน',2,10,12,2.5,60,0,null,['ศอกชี้ขึ้น ไม่บานออก','ลงหลังศีรษะ ยืดเต็มช่วง'],'ez','triceps'],
  ['cgbench','Close-grip Bench Press','ดันบาร์จับแคบ',3,6,10,2.5,90,1,'bench',['จับกว้างเท่าไหล่','ศอกชิดลำตัว'],'bb','triceps'],
+ ['dbohext','DB Overhead Triceps Extension','เหยียดแขนเหนือศีรษะ (ดัมเบล 1 ลูก)',2,10,12,2,60,0,'ohext',['ศอกชี้ไปข้างหน้า เกร็งแกนกลาง','ลดดัมเบลลงหลังศีรษะช้าๆ แล้วเหยียดสุด'],'db','triceps'],
  ['dbkickback','DB Kickback','เตะแขนหลังดัมเบล',2,12,15,1,45,0,null,['ต้นแขนขนานพื้นนิ่ง','เหยียดสุด บีบค้าง'],'db','triceps'],
  ['machinedip','Machine Dip','เครื่องดิปส์',2,10,12,5,60,0,null,['นั่งหลังตรง','กดลงจนแขนเหยียด'],'machine','triceps'],
  ['preacherez','EZ-bar Preacher Curl','ม้วนแขนบาร์ EZ บนม้านั่งพรีชเชอร์',2,8,12,2.5,60,0,null,['ต้นแขนแนบเบาะ','ลงจนเกือบเหยียด ไม่กระแทก'],'ez','biceps'],
@@ -657,7 +659,7 @@ const MORE=[
  ['suitcase','Suitcase Carry','เดินถือเคตเทิลเบลข้างเดียว (เมตร/ข้าง)',3,20,40,2,60,0,null,['ลำตัวไม่เอียง','ไหล่ระดับเดียวกัน'],'kb','core']
 ];
 MORE.forEach(([id,n,th,sets,lo,hi,inc,rest,bar,fig,c,eq,g])=>{EX[id]={id,n,th,sets,lo,hi,inc,rest,bar,alt:true,c};if(fig)FIGALIAS[id]=fig;EQ[id]=eq;if(!SWAPS[g].includes(id))SWAPS[g].push(id)});
-Object.assign(FIGALIAS,{chinup:'pullup',machinedip:'dips',pecdeck:'cablefly',lowfly:'cablefly',ezfrench:'ohext',frogpump:'glutebridge',machinecurl:'preacherez',machinecrunch:'cablecrunch'});
+Object.assign(FIGALIAS,{dbohext:'ohext',chinup:'pullup',machinedip:'dips',pecdeck:'cablefly',lowfly:'cablefly',ezfrench:'ohext',frogpump:'glutebridge',machinecurl:'preacherez',machinecrunch:'cablecrunch'});
 const GROUP_OF={};for(const [g,ids] of Object.entries(SWAPS))for(const id of ids)if(!GROUP_OF[id])GROUP_OF[id]=g;
 const figKey=id=>FIGS[id]?id:(FIGALIAS[id]&&FIGS[FIGALIAS[id]]?FIGALIAS[id]:null);
 function modsFor(code,date=S.date,create){const D=create?day(date):S.days[date];if(!D)return {};if(!D.mods){if(!create)return {};D.mods={}}
@@ -2287,7 +2289,7 @@ const GW_ALIAS={'chest press machine':'machinechest','machine chest press':'mach
   'barbell bench press':'bench','bench press':'bench','barbell squat':'squat','squat':'squat','deadlift':'deadlift','romanian deadlift':'rdl','seated cable row':'cablerow','cable row':'cablerow',
   'dumbbell shoulder press':'dbohp','dumbbell curl':'curl','dumbbell bicep curl':'curl','triceps pushdown':'pushdown','cable triceps pushdown':'pushdown','face pull':'facepull','hip thrust':'hipthrust',
   'leg extension':'legext','calf raise':'calf','standing calf raise':'calf','seated calf raise':'seatedcalf','machine row':'machinerow','seated row machine':'machinerow','incline chest press machine':'machineincline',
-  'lateral raise machine':'machinelateral','cable crunch':'cablecrunch','reverse lunge':'revlunge','bulgarian split squat':'bss','hanging knee raise':'kneeraise','plank':'plank'};
+  'lateral raise machine':'machinelateral','cable crunch':'cablecrunch','reverse lunge':'revlunge','dumbbell overhead triceps extension':'dbohext','overhead triceps extension':'dbohext','cable overhead triceps extension':'ohext','one arm dumbbell kickback':'dbkickback','dumbbell kickback':'dbkickback','triceps kickback':'dbkickback','hammer curl':'hammer','dumbbell hammer curl':'hammer','dumbbell curl':'curl','incline dumbbell curl':'inclinecurl','concentration curl':'conccurl','barbell curl':'bbcurl','ez bar curl':'ezcurl','cable curl':'cablecurl','bulgarian split squat':'bss','hanging knee raise':'kneeraise','plank':'plank'};
 const GW_CARDIO=[[/interval|hiit/i,'hiit'],[/treadmill|walk/i,'z2'],[/run|jog/i,'run'],[/cycle|bike/i,'bike'],[/row(ing)? machine|rower/i,'rowing'],[/stair/i,'stairs'],[/ellip/i,'elliptical'],[/jump rope/i,'jumprope']];
 const gwNorm=s=>String(s||'').toLowerCase().replace(/\(([^)]*)\)/g,' $1 ').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const GW_SYN={dumbbell:'db',dumbbells:'db',db:'db',barbell:'bb',bb:'bb',single:'one',arm:'arm',one:'one',side:'',abdominal:'',the:'',with:'',biceps:'curl',bicep:'curl'};
@@ -2306,44 +2308,70 @@ function parseGymworkText(txt){const lines=String(txt||'').split(/\r?\n/).map(l=
       if(name)out.push({name:name.replace(/\s+/g,' '),sets:+st[1],w:w?+w[1].replace(',','.'):null,u:w?w[2].toLowerCase():'kg',r:r?+r[1]:null,min:mi?+mi[1]:null});buf=[]}
     else buf.push(l)}
   const seen=new Set();return out.filter(x=>{const k=gwNorm(x.name);if(seen.has(k))return false;seen.add(k);return true})}
+
+const GW_LJUNK=/^(memo.*|sets?|load set|finish|per side.*|tip|rpe\s*\d+(\.\d+)?|kg|reps?|[-+✓✔·|]+|\d+\s*bpm|set\s*[>›]?|w\d+|day\s*\d+|start day.*|.*in progress|pro)$/i;
+function gwIsName(l){if(GW_LJUNK.test(l)||/\d/.test(l)||/[.!?]$/.test(l)||l.length>48)return false;const w=l.replace(/[()]/g,' ').split(/\s+/).filter(Boolean);if(!w.length||w.length>6)return false;
+  const cap=w.filter(x=>/^[A-Z]/.test(x)||/^(with|on|of|and|to|the|a)$/.test(x)).length;return cap/w.length>=.75&&/^[A-Z]/.test(w[0])}
+function parseGymworkLog(txt){const lines=String(txt||'').split(/\r?\n/).map(l=>l.replace(/[•∙]/g,'·').replace(/\s+/g,' ').trim()).filter(Boolean);
+  const ex=[],by={};let cur=null,nb=[],prevName=false,idx=null,pw=null,auto=0;
+  const open=()=>{if(!nb.length)return;const name=nb.join(' ').replace(/\s+/g,' ');nb=[];const k=gwNorm(name);cur=by[k]||(by[k]={name,rows:{},min:null,skip:/warm.?up|stretch/i.test(name)});if(!ex.includes(cur))ex.push(cur);idx=null;pw=null;auto=0};
+  for(const l of lines){
+    if((/kcal/i.test(l)&&/sets?/i.test(l))||/^\d{2}:\d{2}(:\d{2})?$/.test(l)||/^finish$/i.test(l)){cur=null;nb=[];prevName=false;idx=null;pw=null;continue}
+    if(/^\d:\d{2}$/.test(l)){prevName=false;continue}
+    const stat=/\d{1,2}:\d{2}\s*[|ㅣ]/.test(l)||/e1RM/i.test(l)||/kg\s*\(\s*[+-]/i.test(l)||/^\d{1,3}(,\d{3})+\s*kg/i.test(l)||/\bstretch(es)?\b.*\d:\d\d/i.test(l);
+    if(stat){open();const mi=l.match(/(\d+(?:\.\d+)?)\s*min\b/i);if(cur&&mi)cur.min=+mi[1];prevName=false;continue}
+    if(gwIsName(l)){if(!prevName)nb=[];nb.push(l);prevName=true;continue}
+    if(/^\d+(?:\.\d+)?\s*min\b/i.test(l)&&nb.length){open();cur.min=+l.match(/[\d.]+/)[0];prevName=false;continue}
+    prevName=false;
+    const im=l.match(/^(\d{1,2})(?:\s+|$)(?=RPE|\d|$)/i);const wm=l.match(/(\d+(?:\.\d+)?)\s*kg\b(?!\s*\()/i);const rm=l.match(/(\d+)\s*reps?\b/i);
+    if((wm||rm)&&nb.length)open();if(!cur)continue;
+    if(im&&!wm&&!rm&&/^\d{1,2}$/.test(l)){idx=+im[1];continue}
+    if(im&&(wm||rm||/RPE/i.test(l)))idx=+im[1];
+    if(wm){const w=+wm[1];if(w<=400)pw=w}
+    if(rm){const i=idx!=null?idx:++auto;cur.rows[i]={w:pw,r:+rm[1]};idx=null;pw=null}}
+  return ex.filter(x=>!x.skip).map(x=>{const ks=Object.keys(x.rows).map(Number).sort((a,b)=>a-b);const list=ks.map(k=>x.rows[k]);
+    return {name:x.name,sets:list.length,list:list.length?list:null,w:list.length?list[list.length-1].w:null,r:list.length?list[list.length-1].r:null,u:'kg',min:x.min}}).filter(x=>x.list||x.min)}
+function parseGymwork(t){const a=parseGymworkText(t),b=parseGymworkLog(t);const isLog=/\bRPE|Load Set|Memo|\breps\b/i.test(t)&&!/\d+\s*sets?\s*·/i.test(t);
+  if(isLog&&b.length)return {list:b,log:true};if(a.length>=b.length&&a.length)return {list:a,log:false};return {list:b,log:b.length>0}}
 async function gwFromImages(files){const imgs=[...files].slice(0,6);
   const j=await apiJSON(`ภาพหน้าจอเหล่านี้มาจากแอป Gymwork (รายการท่าของ workout หนึ่งวัน อาจเลื่อนจอซ้อนกัน)
 ดึงทุกท่าตามลำดับบนลงล่าง ไม่ซ้ำ ตอบเป็น JSON อย่างเดียว:
-{"day":"Day 8","exercises":[{"name":"ชื่อท่าภาษาอังกฤษตามจอ","sets":4,"weight":31,"unit":"kg","reps":10,"minutes":null}]}
+{"day":"Day 8","exercises":[{"name":"ชื่อท่าภาษาอังกฤษตามจอ","sets":4,"weight":31,"unit":"kg","reps":10,"perSet":[{"weight":15,"reps":10}],"minutes":null}]}
+- ถ้าจอแสดงรายเซ็ต (เช่น 1 RPE8 15 kg 10 reps) ให้ใส่ perSet ทุกเซ็ตตามลำดับ · ไม่ต้องนับ Warm-up Stretching
 - ท่าคาร์ดิโอ (เช่น Interval) ให้ใส่ minutes และ weight/reps เป็น null
 - ห้ามเดาค่าที่มองไม่เห็น ใส่ null`,{images:imgs});
-  return {day:j.day||'',list:(j.exercises||[]).map(x=>({name:String(x.name||'').trim(),sets:+x.sets||0,w:x.weight!=null?+x.weight:null,u:(x.unit||'kg').toLowerCase()==='lb'?'lb':'kg',r:x.reps!=null?+x.reps:null,min:x.minutes!=null?+x.minutes:null})).filter(x=>x.name)}}
+  return {day:j.day||'',log:(j.exercises||[]).some(x=>Array.isArray(x.perSet)&&x.perSet.length),list:(j.exercises||[]).map(x=>({name:String(x.name||'').trim(),list:Array.isArray(x.perSet)&&x.perSet.length?x.perSet.map(q=>({w:q.weight!=null?+q.weight:null,r:+q.reps||null})):null,sets:Array.isArray(x.perSet)&&x.perSet.length?x.perSet.length:(+x.sets||0),w:x.weight!=null?+x.weight:null,u:(x.unit||'kg').toLowerCase()==='lb'?'lb':'kg',r:x.reps!=null?+x.reps:null,min:x.minutes!=null?+x.minutes:null})).filter(x=>x.name)}}
 function gwRows(list){return list.map(x=>{const c=gwCardio(x.name);if(c&&(x.min||!x.r))return {...x,kind:'cardio',ctype:c,min:x.min||10};const m=gwMatch(x.name);return {...x,kind:'lift',id:m.id,score:m.score}})}
 const gwExOptions=sel=>{const all=Object.values(EX).sort((a,b)=>a.n.localeCompare(b.n));return `<option value="">— ไม่นำเข้า —</option>`+all.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.n)}</option>`).join('')};
-function gwPreview(rows,meta={}){S.gwRows=rows;if(!rows.length){hkModal(`<h2>อ่านรายการท่าไม่ได้</h2><p class="small">ลองคัดลอกข้อความจากภาพหน้าจอ Gymwork ใหม่ (กดค้างที่ข้อความ › เลือกทั้งหมด › คัดลอก) แล้ววางที่นี่</p>
-    <textarea id="gwTxt" rows="8" placeholder="Chest Press Machine&#10;4 sets · 31 kg · 10 reps"></textarea><div class="row"><button class="btn" data-hkm="gwparse">ตรวจข้อมูล</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`);return}
-  const done=!!S.profile.gwDone;
+function gwPreview(rows,meta={}){S.gwRows=rows;S.gwMeta=meta;if(!rows.length){hkModal(`<h2>อ่านรายการท่าไม่ได้</h2><p class="small">ลองคัดลอกข้อความจากภาพหน้าจอ Gymwork ใหม่ (กดค้างที่ข้อความ › เลือกทั้งหมด › คัดลอก) แล้ววางที่นี่</p>
+    <textarea id="gwTxt" rows="8" placeholder="Hammer Curl&#10;1 RPE8 15 kg 5 reps&#10;2 RPE8 12.5 kg 5 reps">${esc(String(meta.raw||'').slice(0,4000))}</textarea>${meta.raw?'<p class="small muted">นี่คือข้อความที่คัดลอกมา ถ้ายังอ่านไม่ได้ ส่งข้อความนี้ให้ Claude ดูได้</p>':''}<div class="row"><button class="btn" data-hkm="gwparse">ตรวจข้อมูล</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`);return}
+  const done=S.gwModeTmp!=null?S.gwModeTmp:(meta.log?true:!!S.profile.gwDone);S.gwDoneNow=done;
   hkModal(`<h2>🏋️ นำเข้าจาก Gymwork${meta.day?` · ${esc(meta.day)}`:''}</h2>
     <div class="seg qtabs gwmode"><button data-hkm="gwmode0" aria-pressed="${!done}">แผนวันนี้ (ยังไม่ติ๊ก)</button><button data-hkm="gwmode1" aria-pressed="${done}">✓ เล่นเสร็จแล้ว</button></div>
     <div class="gwlist">${rows.map((x,i)=>x.kind==='cardio'?`<div class="gwrow"><div class="gwn">${esc(x.name)} <span class="small muted">→ cardio</span></div>
       <div class="gwin"><select data-gwf="ctype" data-i="${i}">${Object.entries(CARDIO_TYPES).map(([k,v])=>`<option value="${k}" ${k===x.ctype?'selected':''}>${v[0]}</option>`).join('')}</select><input data-gwf="min" data-i="${i}" inputmode="numeric" value="${x.min||''}" aria-label="นาที"><span class="small">นาที</span></div></div>`
       :`<div class="gwrow ${x.id?'':'warn'}"><div class="gwn">${esc(x.name)}${x.id&&x.score<1?' <span class="small muted">(จับคู่อัตโนมัติ ตรวจด้วย)</span>':''}</div>
       <select data-gwf="id" data-i="${i}" aria-label="ท่าใน Iron Log">${gwExOptions(x.id)}</select>
-      <div class="gwin"><input data-gwf="sets" data-i="${i}" inputmode="numeric" value="${x.sets||''}" aria-label="เซ็ต"><span class="small">เซ็ต ×</span><input data-gwf="w" data-i="${i}" inputmode="decimal" value="${x.w??''}" aria-label="น้ำหนัก"><span class="small">${x.u}</span><span class="small">×</span><input data-gwf="r" data-i="${i}" inputmode="numeric" value="${x.r??''}" aria-label="ครั้ง"><span class="small">ครั้ง</span></div></div>`).join('')}</div>
+      ${x.list?`<div class="gwsets">${x.list.map((q,k)=>`<span>${k+1}) ${q.w!=null?q.w+' kg × ':''}${q.r}</span>`).join('')}</div><p class="small muted">แก้รายเซ็ตได้ในหน้า TRAIN หลังนำเข้า</p>`:`<div class="gwin"><input data-gwf="sets" data-i="${i}" inputmode="numeric" value="${x.sets||''}" aria-label="เซ็ต"><span class="small">เซ็ต ×</span><input data-gwf="w" data-i="${i}" inputmode="decimal" value="${x.w??''}" aria-label="น้ำหนัก"><span class="small">${x.u}</span><span class="small">×</span><input data-gwf="r" data-i="${i}" inputmode="numeric" value="${x.r??''}" aria-label="ครั้ง"><span class="small">ครั้ง</span></div>`}</div>`).join('')}</div>${meta.log?'<p class="small muted">อ่านจากหน้าบันทึกการเล่น (มีน้ำหนักรายเซ็ต) จึงตั้งเป็น “เล่นเสร็จแล้ว” ให้ · เปลี่ยนได้ด้านบน</p>':''}
     <p class="small muted">บันทึกลงวัน ${fmtDate(S.date)} เป็น session “Gymwork” (ไม่เลื่อนลำดับ UA→LA→UB→LB) · ท่าที่จับคู่เองแอปจะจำไว้ครั้งหน้า · นำเข้าซ้ำได้ ค่าเดิมจะถูกแทนที่</p>
     <div class="row"><button class="btn" data-hkm="gwapply">นำเข้า ${rows.filter(x=>x.kind==='cardio'||x.id).length} รายการ</button><button class="btn ghost" data-hkm="close">ยกเลิก</button></div>`)}
-function gwApply(){const rows=S.gwRows||[];const D=day();const done=!!S.profile.gwDone;const m=modsFor('GW',S.date,true);m.add=m.add||[];m.sets=m.sets||{};
+function gwApply(){const rows=S.gwRows||[];const D=day();const done=S.gwDoneNow!=null?S.gwDoneNow:!!S.profile.gwDone;const m=modsFor('GW',S.date,true);m.add=m.add||[];m.sets=m.sets||{};
   const al=S.profile.gwAlias||(S.profile.gwAlias={});let nl=0,nc=0;
   for(const x of rows){if(x.kind==='cardio'){if(!done)continue;const L=ensureCardioLog(D);const id='gw-'+x.ctype+'-'+x.min;if(!L.some(c=>c.id===id))L.push({id,type:x.ctype,min:+x.min||0,hr:null,kcal:null,src:'gymwork'});nc++;continue}
     if(!x.id)continue;const auto=gwMatch(x.name);if(auto.id!==x.id||auto.score<1)al[gwNorm(x.name)]=x.id;
-    if(!m.add.includes(x.id))m.add.push(x.id);const n=Math.max(1,Math.min(10,+x.sets||EX[x.id].sets));m.sets[x.id]=n;
+    if(!m.add.includes(x.id))m.add.push(x.id);const n=Math.max(1,Math.min(10,x.list?x.list.length:(+x.sets||EX[x.id].sets)));m.sets[x.id]=n;
     D.sets=(D.sets||[]).filter(s=>!(s.ex===x.id&&s.i>=n));
     for(let i=0;i<n;i++){let s=D.sets.find(q=>q.ex===x.id&&q.i===i);if(!s){s={ex:x.id,i};D.sets.push(s)}
-      if(x.w!=null&&x.w!=='')s.w=+x.w;if(x.r!=null&&x.r!=='')s.r=+x.r;s.u=x.u==='lb'?'lb':'kg';if(done){if(!s.done){s.done=true;s.t=Date.now()}}else{s.done=false;delete s.t;delete s.pr}}nl++}
+      const q=x.list?x.list[i]:x;if(q.w!=null&&q.w!=='')s.w=+q.w;if(q.r!=null&&q.r!=='')s.r=+q.r;s.u=x.u==='lb'?'lb':'kg';if(done){if(!s.done){s.done=true;s.t=Date.now()}}else{s.done=false;delete s.t;delete s.pr}}nl++}
   D.session='GW';S.sess='GW';saveDay();if(S.profile)saveLocal();$('#hkm')&&$('#hkm').remove();
   toast(`🏋️ <b>นำเข้าจาก Gymwork แล้ว</b><br><span class="small">${nl} ท่า${nc?` · cardio ${nc} รายการ`:''}${done?' · ติ๊กว่าทำแล้ว':' · เป็นแผน ยังไม่ติ๊ก'}</span>`);render()}
-async function gwPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}const L=parseGymworkText(t);gwPreview(gwRows(L))}
+async function gwPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}const P=parseGymwork(t);S.gwModeTmp=undefined;gwPreview(gwRows(P.list),{log:P.log,raw:t})}
 function gwShot(){if(!S.canAI){hkModal(`<h2>นำเข้าจากภาพหน้าจอ</h2><p class="small">การอ่านภาพต้องใช้ Anthropic API key (ตั้งที่ ⚙️ ตั้งค่า › AI)</p>
     <p class="small"><b>ทางฟรีที่ใช้ได้เลย (Live Text):</b></p><ol class="small"><li>เปิดภาพหน้าจอ Gymwork ในแอปรูปภาพ</li><li>กดค้างที่ชื่อท่าแรก › ลากเลือกถึงท่าสุดท้าย (หรือแตะปุ่มข้อความ › เลือกทั้งหมด) › <b>คัดลอก</b></li><li>กลับมาที่นี่ › <b>📋 วางข้อความ</b></li></ol>
     <div class="row"><button class="btn" data-hkm="gwpaste">📋 วางข้อความ</button><button class="btn ghost" data-hkm="close">ปิด</button></div>`);return}
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
   inp.onchange=async()=>{if(!inp.files.length)return;hkModal(`<h2>กำลังอ่านภาพ ${inp.files.length} รูป…</h2><p class="small muted">ใช้เวลาประมาณ 5–15 วินาที</p>`);
-    try{const r=await gwFromImages(inp.files);gwPreview(gwRows(r.list),{day:r.day})}catch(e){hkModal(`<h2>อ่านภาพไม่สำเร็จ</h2><p class="small">${esc((AI_ERR&&AI_ERR[e.code])||e.message||e.code||'ลองใหม่')}</p><div class="row"><button class="btn" data-hkm="gwpaste">📋 วางข้อความแทน</button><button class="btn ghost" data-hkm="close">ปิด</button></div>`)}};inp.click()}
+    try{const r=await gwFromImages(inp.files);S.gwModeTmp=undefined;gwPreview(gwRows(r.list),{day:r.day,log:r.log})}catch(e){hkModal(`<h2>อ่านภาพไม่สำเร็จ</h2><p class="small">${esc((AI_ERR&&AI_ERR[e.code])||e.message||e.code||'ลองใหม่')}</p><div class="row"><button class="btn" data-hkm="gwpaste">📋 วางข้อความแทน</button><button class="btn ghost" data-hkm="close">ปิด</button></div>`)}};inp.click()}
 function gwCard(){const m=modsFor('GW');const n=(m.add||[]).length;const ids=planFor('GW').map(x=>x.e.id);const ss=(day().sets||[]).filter(s=>ids.includes(s.ex));const nd=ss.filter(s=>s.done).length;
   return `<section class="card gwcard"><div class="spread"><h2>Gymwork</h2><span class="pill">${n?`${n} ท่า`:'ยังไม่มีท่า'}</span></div>
     <div class="row"><button class="btn" data-gw="shot">📷 ภาพหน้าจอ</button><button class="btn ghost" data-gw="paste">📋 วางข้อความ</button><button class="chipbtn" data-addpick="GW">+ เพิ่มท่า</button>${n?`<button class="chipbtn" data-resetmods="GW">↺ ล้าง</button>`:''}</div>
@@ -2353,8 +2381,8 @@ function gwAction(k){if(k==='shot')gwShot();else if(k==='paste')gwPaste();else i
   for(const s of D.sets||[]){if(!ids.includes(s.ex))continue;if(k==='tickall'&&!s.done&&(s.w!=null||s.r!=null)){s.done=true;s.t=Date.now();n++}else if(k==='untick'&&s.done){s.done=false;delete s.t;delete s.pr;n++}}
   saveDay();toast(k==='tickall'?`✓ ติ๊ก ${n} เซ็ต`:`เอาติ๊กออก ${n} เซ็ต`);render()}}
 document.addEventListener('click',e=>{const b=e.target.closest('#hkm [data-hkm]');if(!b)return;const k=b.dataset.hkm;
-  if(k==='gwparse'){gwPreview(gwRows(parseGymworkText($('#gwTxt').value)))}else if(k==='gwpaste'){gwPaste()}
-  else if(k==='gwmode1'||k==='gwmode0'){S.profile.gwDone=k==='gwmode1'?1:0;saveLocal();gwPreview(S.gwRows||[])}else if(k==='gwapply')gwApply()});
+  if(k==='gwparse'){const P=parseGymwork($('#gwTxt').value);S.gwModeTmp=undefined;gwPreview(gwRows(P.list),{log:P.log})}else if(k==='gwpaste'){gwPaste()}
+  else if(k==='gwmode1'||k==='gwmode0'){S.gwModeTmp=k==='gwmode1';if(!S.gwMeta||!S.gwMeta.log){S.profile.gwDone=S.gwModeTmp?1:0;saveLocal()}gwPreview(S.gwRows||[],S.gwMeta||{})}else if(k==='gwapply')gwApply()});
 document.addEventListener('change',e=>{const t=e.target.closest('#hkm [data-gwf]');if(!t||!S.gwRows)return;const x=S.gwRows[+t.dataset.i];if(!x)return;const f=t.dataset.gwf;
   if(f==='id'){x.id=t.value||null;x.score=1;t.closest('.gwrow').classList.toggle('warn',!x.id)}else if(f==='ctype')x.ctype=t.value;else x[f]=t.value===''?null:+t.value});
 
@@ -2503,7 +2531,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19.2 · 11 ธ.ค. 2026';
+const APP_VERSION='19.3 · 14 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
