@@ -432,7 +432,17 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .eqb.eq-machine{color:#FFC46B;background:#3D2A0C}.eqb.eq-cable{color:#7EE0A0;background:#123222}.eqb.eq-bb,.eqb.eq-trap{color:#FF9B9B;background:#3A1616}
 .eqb.eq-smith,.eqb.eq-landmine{color:#FFB38A;background:#3A2012}.eqb.eq-ez{color:#F5A3D2;background:#3A1430}.eqb.eq-kb{color:#C9A8F5;background:#2A1C40}.eqb.eq-bw{color:#7FDCE8;background:#0F2E33}.eqb.eq-band{color:#EADB7A;background:#33300F}}
 .gwsets{display:flex;flex-wrap:wrap;gap:4px}.gwsets span{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-variant-numeric:tabular-nums}
-.setbtns{display:flex;justify-content:space-between;gap:8px}.linkbtn.del{color:var(--bad)}
+.setbtns{display:flex;gap:8px;margin-top:4px}
+.setbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:600;cursor:pointer;border:1.5px dashed;transition:transform .1s}
+.setbtn span{font-size:16px;line-height:1}.setbtn:active{transform:scale(.97)}
+.setbtn.add{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft)}
+.setbtn.rm{flex:0 0 auto;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:var(--bad-soft)}
+:root{--sl-b:#F59E0B;--sl-l:#2F7BFF;--sl-d:#7C5CE0;--sl-s:#16A34A}
+.slotgrp{border-left:4px solid var(--slc);padding-left:10px;margin:8px 0 4px;border-radius:2px}
+.sg-b{--slc:var(--sl-b)}.sg-l{--slc:var(--sl-l)}.sg-d{--slc:var(--sl-d)}.sg-s{--slc:var(--sl-s)}
+.slotgrp .slot-h{align-items:center;margin-top:0}
+.slotpill{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;letter-spacing:.02em;text-transform:none;font-size:13px;color:#fff;background:var(--slc)}
+.slotsel{border-left:6px solid var(--slc)!important;font-weight:600}
 </style>
 </head>
 <body>
@@ -1042,7 +1052,7 @@ const isPlant=it=>PLANT_RE.test(it.name)&&!ANIMAL_RE.test(it.name.replace(/น�
 const WHEY_RE=/เวย์|whey|โปรตีนเชคพร้อมดื่ม|นมโปรตีนสูง|^โปรตีนบาร์$|คอตเทจ/;
 const isWhey=it=>WHEY_RE.test(it.name);
 const PRESETS=['ข้าวสวย','ไข่ต้ม','อกไก่ย่าง/ต้ม','กะเพราหมูสับราดข้าว','ข้าวมันไก่','ส้มตำไทย','ไก่ย่าง','ข้าวเหนียว','เวย์โปรตีน','นมจืด','กาแฟเย็น','กล้วยหอม'].map(n=>FOOD.find(x=>x.name===n)).filter(Boolean);
-const SLOTS={b:'เช้า',l:'กลางวัน',s:'ว่าง',d:'เย็น'};
+const SLOTS={b:'เช้า',l:'กลางวัน',s:'ว่าง',d:'เย็น'};const SLOT_IC={b:'☀️',l:'🌤️',d:'🌙',s:'🍎'};
 const SLOT_ORDER=['b','l','s','d'];
 const defaultSlot=()=>{const h=new Date().getHours();return h<10?'b':h<15?'l':h<17?'s':'d'};
 
@@ -1570,7 +1580,7 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const min
     ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
     <div class="colhead"><span>#</span><button class="unitbtn" data-unit="${e.id}" aria-label="สลับหน่วยน้ำหนักเป็น ${u==='kg'?'lb':'kg'}">${u.toUpperCase()} ⇄</button><span></span><span>REPS</span><span></span></div>
-    <div class="sets">${rows}</div><div class="setbtns"><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button>${n>1?`<button class="linkbtn del" data-delset="${e.id}">− ลบเซ็ตสุดท้าย</button>`:''}</div></article>`}
+    <div class="sets">${rows}</div><div class="setbtns"><button class="setbtn add" data-addset="${e.id}" aria-label="เพิ่มเซ็ต"><span>＋</span> เพิ่มเซ็ต</button>${n>1?`<button class="setbtn rm" data-delset="${e.id}" aria-label="ลบเซ็ตสุดท้าย"><span>−</span> ลบเซ็ต</button>`:''}</div></article>`}
 function setCount(e,D){const o=((D&&D.setN)||{})[e.id];if(o!=null)return o;const mine=((D&&D.sets)||[]).filter(s=>s.ex===e.id);return Math.max(e.sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0))}
 
 const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],hiit:['HIIT',8],
@@ -1679,10 +1689,10 @@ function viewFood(){const D=day(),T=targets(),tot=totals(D);
     ${S.canImg?`<label class="photo" for="photo"><span class="cam" aria-hidden="true"></span><span>ถ่ายรูปอาหารให้ AI ประเมิน<small>บันทึกให้อัตโนมัติ แก้ทีหลังได้</small></span></label><input type="file" id="photo" accept="image/*" hidden>`
       :`<p class="small muted">ถ่ายรูปให้ AI ประเมินได้ เมื่อใส่ API key ที่ <button class="linkbtn" data-go="settings" style="display:inline;padding:0">⚙️ ตั้งค่า › AI</button></p>`}`;
   const msg=S.aiErr?`<p class="err" role="status">${esc(S.aiErr)}</p>`:S.aiMsg?`<p class="ok" role="status">${S.aiMsg}</p>`:'';
-  const slotSel=`<select id="slot" aria-label="มื้อ">${SLOT_ORDER.map(k=>`<option value="${k}" ${S.slot===k?'selected':''}>${SLOTS[k]}</option>`).join('')}</select>`;
+  const slotSel=`<select id="slot" class="slotsel sg-${S.slot}" aria-label="มื้อ">${SLOT_ORDER.map(k=>`<option value="${k}" ${S.slot===k?'selected':''}>${SLOT_IC[k]} ${SLOTS[k]}</option>`).join('')}</select>`;
   const pend=mine.map(j=>`<div class="meal pending"><div class="nm">${j.url?`<img src="${j.url}" alt="">`:''}<span>${esc(j.label)}<small>กำลังประเมิน · ${SLOTS[j.slot]}</small></span></div><span class="k">…</span><button class="del" data-canceljob="${j.id}" aria-label="ยกเลิก">×</button></div>`).join('');
   const meals=SLOT_ORDER.map(k=>{const ms=(D.meals||[]).filter(m=>m.slot===k);if(!ms.length)return '';const sk=ms.reduce((s,m)=>s+(+m.kcal||0),0);
-    return `<div class="slot-h"><span>${SLOTS[k]}</span><span>${Math.round(sk)} kcal</span></div>`+ms.map(mealRow).join('')}).join('');
+    return `<div class="slotgrp sg-${k}"><div class="slot-h"><span class="slotpill">${SLOT_IC[k]} ${SLOTS[k]}</span><span>${Math.round(sk)} kcal · P ${Math.round(ms.reduce((s,m)=>s+(+m.p||0),0))} g</span></div>`+ms.map(mealRow).join('')+'</div>'}).join('');
   return `${header()}
   <section class="card"><div class="spread"><h2>${Math.round(tot.kcal)} / ${T.kcal} kcal</h2><span class="pill ${tot.p>=T.protein*.9?'good':''}">Protein ${Math.round(tot.p)}/${T.protein} g</span></div>
     <div class="row"><span class="small muted">บันทึกเข้ามื้อ</span><div style="flex:1;min-width:120px">${slotSel}</div></div>
@@ -2545,7 +2555,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19.5 · 14 ธ.ค. 2026';
+const APP_VERSION='19.6 · 14 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
