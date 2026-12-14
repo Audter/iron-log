@@ -1571,11 +1571,20 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const min
     <div class="colhead"><span>#</span><button class="unitbtn" data-unit="${e.id}" aria-label="สลับหน่วยน้ำหนักเป็น ${u==='kg'?'lb':'kg'}">${u.toUpperCase()} ⇄</button><span></span><span>REPS</span><span></span></div>
     <div class="sets">${rows}</div><button class="linkbtn" data-addset="${e.id}">+ เพิ่มเซ็ต</button></article>`}
 
-const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],incline:['เดินชันลู่วิ่ง',5.3],hiit:['HIIT',8],run:['วิ่ง ~8 km/h',8.3],bike:['ปั่นจักรยาน ปานกลาง',6.8],elliptical:['เครื่องเดินวงรี',5],swim:['ว่ายน้ำ',6],
-  rowing:['เครื่องพายเรือ',7],stairs:['ขึ้นบันได / StairMaster',8],jumprope:['กระโดดเชือก',11],
+const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],hiit:['HIIT',8],
+  walk:['เดินทั่วไป ~4.5–5 km/h',3.5],tmwalk:['ลู่วิ่ง · เดิน 4–5 km/h',3.5],tmbrisk:['ลู่วิ่ง · เดินเร็ว 5.5–6.3 km/h',4.8],incline:['ลู่วิ่ง · เดินชัน 3–5%',5.3],tmhill:['ลู่วิ่ง · เดินชัน 6–15% (12-3-30)',8],
+  run:['วิ่ง / ลู่วิ่ง ~8 km/h',8.3],run10:['วิ่ง / ลู่วิ่ง ~10 km/h',9.3],run12:['วิ่ง / ลู่วิ่ง ~12 km/h',11.8],
+  elliptical:['Elliptical · ปานกลาง',5],ellipH:['Elliptical · หนัก',9],
+  bikeL:['จักรยานในร่ม · เบา (~50 W)',4],bike:['จักรยานในร่ม · ปานกลาง (~100–125 W)',6.8],bikeH:['จักรยานในร่ม · หนัก (~126–150 W)',8],spin:['Spin class / RPM',9],recumbent:['จักรยานนั่งพิง (Recumbent) ~60 W',5],airbike:['Air bike / Assault bike',8],
+  ski:['Ski machine / SkiErg',6.8],rowL:['เครื่องพายเรือ · ปานกลาง (<100 W)',5],rowing:['เครื่องพายเรือ · หนัก (100–149 W)',7.5],stairs:['StairMaster / ลู่ขั้นบันได',9.3],swim:['ว่ายน้ำ',6],jumprope:['กระโดดเชือก',11],
   badminton:['แบดมินตัน',5.5],tennis:['เทนนิส',7.3],padel:['พาเดล',6],tabletennis:['ปิงปอง',4],football:['ฟุตบอล',7],futsal:['ฟุตซอล',8],basketball:['บาสเกตบอล',6.5],volleyball:['วอลเลย์บอล',4],
   golf:['กอล์ฟ (เดิน)',4.8],hiking:['เดินป่า / ขึ้นเขา',6],muaythai:['มวยไทย / ชกมวย',7.8],climbing:['ปีนผา',7.5],dance:['เต้น / แอโรบิก',6.5],yoga:['โยคะ',2.5],pilates:['พิลาทิส',3],other:['อื่นๆ',5]};
-const CARDIO_MUS={hiit:{quads:.3,glutes:.3,hams:.2,calves:.3},run:{quads:.2,calves:.3,hams:.1},bike:{quads:.25,glutes:.1},elliptical:{quads:.15,glutes:.1},swim:{lats:.2,delt_f:.15,traps:.1},incline:{calves:.15,glutes:.15,quads:.1},
+const CARDIO_GROUPS=[['ลู่วิ่ง / เดิน / วิ่ง',['walk','tmwalk','tmbrisk','incline','tmhill','run','run10','run12']],['เครื่องคาร์ดิโอในยิม',['elliptical','ellipH','bikeL','bike','bikeH','spin','recumbent','airbike','ski','rowL','rowing','stairs','jumprope','swim']],
+  ['กีฬา',['badminton','tennis','padel','tabletennis','football','futsal','basketball','volleyball','golf','hiking','muaythai','climbing']],['อื่นๆ',['dance','yoga','pilates','other']]];
+const cardioOpts=(sel,met=true)=>[['คาร์ดิโอหลัก',['z2','hiit']],...CARDIO_GROUPS].map(([g,ks])=>`<optgroup label="${g}">${ks.filter(k=>CARDIO_TYPES[k]).map(k=>`<option value="${k}" ${k===sel?'selected':''}>${CARDIO_TYPES[k][0]}${met?' · MET '+CARDIO_TYPES[k][1]:''}</option>`).join('')}</optgroup>`).join('');
+const CARDIO_MUS={walk:{calves:.05},tmwalk:{calves:.05},tmbrisk:{calves:.1,quads:.05},tmhill:{calves:.2,glutes:.2,quads:.15,hams:.1},run10:{quads:.25,calves:.35,hams:.15},run12:{quads:.3,calves:.4,hams:.2,glutes:.1},
+  ellipH:{quads:.25,glutes:.15,delt_f:.05},bikeL:{quads:.15},bikeH:{quads:.35,glutes:.15},spin:{quads:.35,glutes:.15,calves:.1},recumbent:{quads:.2,glutes:.1},airbike:{quads:.3,glutes:.1,delt_f:.1,triceps:.05,lats:.05},
+  ski:{lats:.3,triceps:.2,abs:.15,delt_r:.1},rowL:{lats:.15,quads:.15,traps:.1},hiit:{quads:.3,glutes:.3,hams:.2,calves:.3},run:{quads:.2,calves:.3,hams:.1},bike:{quads:.25,glutes:.1},elliptical:{quads:.15,glutes:.1},swim:{lats:.2,delt_f:.15,traps:.1},incline:{calves:.15,glutes:.15,quads:.1},
   rowing:{lats:.25,quads:.25,traps:.2,hams:.1,biceps:.1},stairs:{quads:.35,glutes:.3,calves:.25},jumprope:{calves:.45,quads:.15},
   badminton:{quads:.25,calves:.35,delt_s:.1,delt_f:.1,glutes:.15},tennis:{quads:.25,calves:.3,delt_f:.15,abs:.1,glutes:.15},padel:{quads:.25,calves:.3,delt_f:.15,abs:.1,glutes:.15},tabletennis:{calves:.1,quads:.1},
   football:{quads:.35,hams:.3,calves:.3,glutes:.2,adductors:.15},futsal:{quads:.35,hams:.3,calves:.3,glutes:.2,adductors:.15},basketball:{quads:.3,calves:.35,glutes:.2},volleyball:{quads:.2,calves:.25,delt_f:.15},
@@ -1593,7 +1602,7 @@ function cardioWeek(startIdx){let min=0,kcal=0,hiit=0;for(let i=0;i<7;i++){const
   for(const x of cardioEntries(S.days[d]))if(x.type==='hiit')hiit+=(+x.min||0)}return {min,kcal,hiit}}
 function cardioCard(D,main,sport){const L=cardioEntries(D);const hrmax=Math.round(208-0.7*S.profile.age);const c=cardioDay(D.date);
   const rows=L.map(x=>{const est=cardioEst(x,D.date);return `<div class="crow" data-cid="${x.id}">
-    <div class="field ctype"><label for="ct-${x.id}">ประเภท</label><select id="ct-${x.id}" data-cf="type">${Object.entries(CARDIO_TYPES).map(([k,[n,m]])=>`<option value="${k}" ${x.type===k?'selected':''}>${n} · MET ${m}</option>`).join('')}</select></div>
+    <div class="field ctype"><label for="ct-${x.id}">ประเภท</label><select id="ct-${x.id}" data-cf="type">${cardioOpts(x.type)}</select></div>
     <div class="field"><label for="cm-${x.id}">นาที</label><input id="cm-${x.id}" inputmode="numeric" data-cf="min" value="${x.min??''}" placeholder="45"></div>
     <div class="field"><label for="ch-${x.id}">HR เฉลี่ย</label><input id="ch-${x.id}" inputmode="numeric" data-cf="hr" value="${x.hr??''}" placeholder="bpm"></div>
     <div class="field"><label for="ck-${x.id}">kcal</label><input id="ck-${x.id}" inputmode="numeric" data-cf="kcal" value="${x.kcal??''}" placeholder="${est||'ประมาณ'}"></div>
@@ -1603,7 +1612,7 @@ function cardioCard(D,main,sport){const L=cardioEntries(D);const hrmax=Math.roun
   ${main?`<p class="note">Zone 2 ≈ <b>${Math.round(hrmax*.6)}–${Math.round(hrmax*.7)} bpm</b> (60–70% HRmax, Tanaka: 208 − 0.7×อายุ = ${hrmax}) · เดินเร็วจนพูดเป็นประโยคได้แต่ร้องเพลงไม่ได้</p>`:''}
   ${rows||'<p class="small muted">ยังไม่มีรายการวันนี้</p>'}
   <div class="row"><button class="chipbtn" data-cadd="z2">+ เดิน Zone 2</button><button class="chipbtn" data-cadd="hiit">+ HIIT</button></div>
-  <div class="row"><div style="flex:1;min-width:150px"><select id="caddSel" aria-label="เลือกกีฬาหรือคาร์ดิโอ">${Object.entries(CARDIO_TYPES).filter(([k])=>!['z2','hiit'].includes(k)).map(([k,[n,m]])=>`<option value="${k}" ${S.lastSport===k?'selected':''}>${n} · MET ${m}</option>`).join('')}</select></div><button class="btn ghost" data-caddsel="1">+ เพิ่ม</button></div>
+  <div class="row"><div style="flex:1;min-width:150px"><select id="caddSel" aria-label="เลือกกีฬาหรือคาร์ดิโอ">${CARDIO_GROUPS.map(([g,ks])=>`<optgroup label="${g}">${ks.filter(k=>CARDIO_TYPES[k]).map(k=>{const [n,m]=CARDIO_TYPES[k];return `<option value="${k}" ${S.lastSport===k?'selected':''}>${n} · MET ${m}</option>`}).join('')}</optgroup>`).join('')}</select></div><button class="btn ghost" data-caddsel="1">+ เพิ่ม</button></div>
   <p class="small muted">kcal = MET × 3.5 × น้ำหนัก ÷ 200 × นาที · โหมด A: ไม่บวกเข้าเป้าอาหาร (ตัวคูณกิจกรรมรวม cardio ไว้แล้ว)</p></section>`}
 
 /* ---------- protein recommender: based on current weight, today's intake and timing ---------- */
@@ -2172,7 +2181,7 @@ async function shareWrapped(ym){const st=monthStats(ym);const c=document.createE
 function afterRender(anim){if(anim)countUp($('#app'));animRings();if(S.view==='today'||S.view==='progress')checkBadges()}
 
 /* ---------- Apple Health bridge (via iOS Shortcuts + clipboard) ---------- */
-const HK_TYPES=[[/table\s*tennis|ปิงปอง/i,'tabletennis'],[/strength|weight|functional|core|cross\s*training|เวท|ความแข็งแรง/i,null],[/hik|เดินป่า/i,'hiking'],[/walk|เดิน/i,'z2'],
+const HK_TYPES=[[/table\s*tennis|ปิงปอง/i,'tabletennis'],[/strength|weight|functional|core|cross\s*training|เวท|ความแข็งแรง/i,null],[/ski/i,'ski'],[/spin/i,'spin'],[/hik|เดินป่า/i,'hiking'],[/walk|เดิน/i,'z2'],
   [/run|วิ่ง/i,'run'],[/cycl|bike|ปั่น/i,'bike'],[/ellip/i,'elliptical'],[/swim|ว่าย/i,'swim'],[/row|พาย/i,'rowing'],[/stair|บันได/i,'stairs'],[/hiit|interval/i,'hiit'],
   [/jump|เชือก/i,'jumprope'],[/badminton|แบด/i,'badminton'],[/padel/i,'padel'],[/tennis|เทนนิส/i,'tennis'],[/soccer|football|ฟุตบอล/i,'football'],[/basket/i,'basketball'],
   [/volley/i,'volleyball'],[/golf|กอล์ฟ/i,'golf'],[/box|kick|martial|มวย/i,'muaythai'],[/climb|ปีน/i,'climbing'],[/danc|aerobic|เต้น/i,'dance'],[/yoga|โยคะ/i,'yoga'],[/pilates/i,'pilates']];
@@ -2290,7 +2299,7 @@ const GW_ALIAS={'chest press machine':'machinechest','machine chest press':'mach
   'dumbbell shoulder press':'dbohp','dumbbell curl':'curl','dumbbell bicep curl':'curl','triceps pushdown':'pushdown','cable triceps pushdown':'pushdown','face pull':'facepull','hip thrust':'hipthrust',
   'leg extension':'legext','calf raise':'calf','standing calf raise':'calf','seated calf raise':'seatedcalf','machine row':'machinerow','seated row machine':'machinerow','incline chest press machine':'machineincline',
   'lateral raise machine':'machinelateral','cable crunch':'cablecrunch','reverse lunge':'revlunge','dumbbell overhead triceps extension':'dbohext','overhead triceps extension':'dbohext','cable overhead triceps extension':'ohext','one arm dumbbell kickback':'dbkickback','dumbbell kickback':'dbkickback','triceps kickback':'dbkickback','hammer curl':'hammer','dumbbell hammer curl':'hammer','dumbbell curl':'curl','incline dumbbell curl':'inclinecurl','concentration curl':'conccurl','barbell curl':'bbcurl','ez bar curl':'ezcurl','cable curl':'cablecurl','bulgarian split squat':'bss','hanging knee raise':'kneeraise','plank':'plank'};
-const GW_CARDIO=[[/interval|hiit/i,'hiit'],[/treadmill|walk/i,'z2'],[/run|jog/i,'run'],[/cycle|bike/i,'bike'],[/row(ing)? machine|rower/i,'rowing'],[/stair/i,'stairs'],[/ellip/i,'elliptical'],[/jump rope/i,'jumprope']];
+const GW_CARDIO=[[/interval|hiit/i,'hiit'],[/ski/i,'ski'],[/spin/i,'spin'],[/air ?bike|assault/i,'airbike'],[/recumbent/i,'recumbent'],[/incline/i,'incline'],[/treadmill.*run|running/i,'run'],[/treadmill|walk/i,'tmbrisk'],[/run|jog/i,'run'],[/cycle|bike/i,'bike'],[/row(ing)? machine|rower/i,'rowing'],[/stair/i,'stairs'],[/ellip/i,'elliptical'],[/jump rope/i,'jumprope']];
 const gwNorm=s=>String(s||'').toLowerCase().replace(/\(([^)]*)\)/g,' $1 ').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const GW_SYN={dumbbell:'db',dumbbells:'db',db:'db',barbell:'bb',bb:'bb',single:'one',arm:'arm',one:'one',side:'',abdominal:'',the:'',with:'',biceps:'curl',bicep:'curl'};
 const gwTok=s=>gwNorm(s).split(' ').map(t=>GW_SYN[t]??t).filter(Boolean);
@@ -2349,7 +2358,7 @@ function gwPreview(rows,meta={}){S.gwRows=rows;S.gwMeta=meta;if(!rows.length){hk
   hkModal(`<h2>🏋️ นำเข้าจาก Gymwork${meta.day?` · ${esc(meta.day)}`:''}</h2>
     <div class="seg qtabs gwmode"><button data-hkm="gwmode0" aria-pressed="${!done}">แผนวันนี้ (ยังไม่ติ๊ก)</button><button data-hkm="gwmode1" aria-pressed="${done}">✓ เล่นเสร็จแล้ว</button></div>
     <div class="gwlist">${rows.map((x,i)=>x.kind==='cardio'?`<div class="gwrow"><div class="gwn">${esc(x.name)} <span class="small muted">→ cardio</span></div>
-      <div class="gwin"><select data-gwf="ctype" data-i="${i}">${Object.entries(CARDIO_TYPES).map(([k,v])=>`<option value="${k}" ${k===x.ctype?'selected':''}>${v[0]}</option>`).join('')}</select><input data-gwf="min" data-i="${i}" inputmode="numeric" value="${x.min||''}" aria-label="นาที"><span class="small">นาที</span></div></div>`
+      <div class="gwin"><select data-gwf="ctype" data-i="${i}">${cardioOpts(x.ctype,false)}</select><input data-gwf="min" data-i="${i}" inputmode="numeric" value="${x.min||''}" aria-label="นาที"><span class="small">นาที</span></div></div>`
       :`<div class="gwrow ${x.id?'':'warn'}"><div class="gwn">${esc(x.name)}${x.id&&x.score<1?' <span class="small muted">(จับคู่อัตโนมัติ ตรวจด้วย)</span>':''}</div>
       <select data-gwf="id" data-i="${i}" aria-label="ท่าใน Iron Log">${gwExOptions(x.id)}</select>
       ${x.list?`<div class="gwsets">${x.list.map((q,k)=>`<span>${k+1}) ${q.w!=null?q.w+' kg × ':''}${q.r}</span>`).join('')}</div><p class="small muted">แก้รายเซ็ตได้ในหน้า TRAIN หลังนำเข้า</p>`:`<div class="gwin"><input data-gwf="sets" data-i="${i}" inputmode="numeric" value="${x.sets||''}" aria-label="เซ็ต"><span class="small">เซ็ต ×</span><input data-gwf="w" data-i="${i}" inputmode="decimal" value="${x.w??''}" aria-label="น้ำหนัก"><span class="small">${x.u}</span><span class="small">×</span><input data-gwf="r" data-i="${i}" inputmode="numeric" value="${x.r??''}" aria-label="ครั้ง"><span class="small">ครั้ง</span></div>`}</div>`).join('')}</div>${meta.log?'<p class="small muted">อ่านจากหน้าบันทึกการเล่น (มีน้ำหนักรายเซ็ต) จึงตั้งเป็น “เล่นเสร็จแล้ว” ให้ · เปลี่ยนได้ด้านบน</p>':''}
@@ -2531,7 +2540,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19.3 · 14 ธ.ค. 2026';
+const APP_VERSION='19.4 · 14 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
