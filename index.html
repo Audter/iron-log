@@ -432,7 +432,12 @@ details summary{cursor:pointer;font-weight:600;list-style-position:inside}
 .eqb.eq-machine{color:#FFC46B;background:#3D2A0C}.eqb.eq-cable{color:#7EE0A0;background:#123222}.eqb.eq-bb,.eqb.eq-trap{color:#FF9B9B;background:#3A1616}
 .eqb.eq-smith,.eqb.eq-landmine{color:#FFB38A;background:#3A2012}.eqb.eq-ez{color:#F5A3D2;background:#3A1430}.eqb.eq-kb{color:#C9A8F5;background:#2A1C40}.eqb.eq-bw{color:#7FDCE8;background:#0F2E33}.eqb.eq-band{color:#EADB7A;background:#33300F}}
 .gwsets{display:flex;flex-wrap:wrap;gap:4px}.gwsets span{font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-variant-numeric:tabular-nums}
-.setbtns{display:flex;gap:8px;margin-top:4px}
+.setstep{display:flex;align-items:center;margin-top:6px;border-radius:14px;background:var(--sunk);height:48px;overflow:hidden}
+.setstep .stp{width:56px;height:100%;border:0;background:none;color:var(--ink);font-size:26px;font-weight:300;line-height:1;cursor:pointer}
+.setstep .stp:active{background:rgba(127,127,127,.18)}.setstep .stp:disabled{opacity:.3}
+.stpl{flex:1;text-align:center;font-size:15px;font-weight:600;color:var(--muted)}.stpl b{color:var(--ink);margin-left:4px}
+.mvgrp{display:inline-flex;border-radius:999px;overflow:hidden;border:1px solid var(--line,rgba(127,127,127,.3))}
+.mvbtn{border:0;background:none;padding:3px 10px;font-size:11px;color:var(--accent);cursor:pointer}.mvbtn+.mvbtn{border-left:1px solid var(--line,rgba(127,127,127,.3))}.mvbtn:disabled{opacity:.25}
 .setbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:600;cursor:pointer;border:1.5px dashed;transition:transform .1s}
 .setbtn span{font-size:16px;line-height:1}.setbtn:active{transform:scale(.97)}
 .setbtn.add{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accent-soft)}
@@ -675,10 +680,12 @@ const GROUP_OF={};for(const [g,ids] of Object.entries(SWAPS))for(const id of ids
 const figKey=id=>FIGS[id]?id:(FIGALIAS[id]&&FIGS[FIGALIAS[id]]?FIGALIAS[id]:null);
 function modsFor(code,date=S.date,create){const D=create?day(date):S.days[date];if(!D)return {};if(!D.mods){if(!create)return {};D.mods={}}
   if(!D.mods[code]){if(!create)return {};D.mods[code]={swap:{},skip:[],add:[],short:false}}return D.mods[code]}
-function planFor(code,date=S.date){const P=PROGRAM[code];if(!P)return [];const m=modsFor(code,date);
+function planFor(code,date=S.date,all){const P=PROGRAM[code];if(!P)return [];const m=modsFor(code,date);
   let list=P.ex.map(e=>({slot:e.id,e:EX[(m.swap||{})[e.id]]||e,orig:(m.swap||{})[e.id]?e:null}));
   list=list.concat((m.add||[]).map((id,i)=>({slot:'add:'+i,e:EX[id]&&m.sets&&m.sets[id]?{...EX[id],sets:m.sets[id]}:EX[id],added:code!=='GW'})).filter(x=>x.e));
-  list=list.filter(x=>!(m.skip||[]).includes(x.slot));if(m.short)list=list.slice(0,3);return list}
+  list=list.filter(x=>!(m.skip||[]).includes(x.slot));
+  if(m.order&&m.order.length){const o=m.order;list=list.map((x,i)=>({x,k:o.indexOf(x.slot)<0?1e3+i:o.indexOf(x.slot)})).sort((a,b)=>a.k-b.k).map(y=>y.x)}
+  if(m.short&&!all)list=list.slice(0,3);return list}
 function skippedFor(code,date=S.date){const P=PROGRAM[code];const m=modsFor(code,date);if(!P||!m.skip)return [];
   return m.skip.map(slot=>{if(slot.startsWith('add:'))return {slot,e:EX[(m.add||[])[+slot.slice(4)]]};return {slot,e:EX[(m.swap||{})[slot]]||EX[slot]}}).filter(x=>x.e)}
 function lastDoneDate(id){let best=null;for(const d of Object.values(S.days)){if((d.sets||[]).some(s=>s.ex===id&&s.done)&&(!best||d.date>best))best=d.date}return best}
@@ -1546,16 +1553,16 @@ function viewTrain(){const D=day();const code=S.sess||sessionFor(S.date)||'UA';c
   let body='';
   if(code==='Z2'){body=cardioCard(D,true)}
   else if(code==='SPORT'){body=cardioCard(D,false,true)}
-  else if(code==='GW'){const pl=planFor('GW');const sk=skippedFor('GW');body=gwCard()+pl.map(x=>exCard(x.e,D,x,'GW')).join('')
+  else if(code==='GW'){const pl=planFor('GW');const sk=skippedFor('GW');body=gwCard()+pl.map((x,i)=>exCard(x.e,D,{...x,pos:i,cnt:pl.length},'GW')).join('')
     +(sk.length?`<section class="card"><h3>ข้ามวันนี้</h3>${sk.map(x=>`<div class="spread skiprow"><span>${esc(x.e.n)}</span><button class="chipbtn" data-unskip="${x.slot}" data-code="GW">เอากลับ</button></div>`).join('')}</section>`:'')+cardioCard(D,false)}
   else if(code==='REST'){body=`<section class="card"><h2>วันนี้พัก</h2><p class="small muted">ไม่เป็นไร พักให้ร่างกายฟื้นตัว เดินเบาๆ ยืดเหยียด นอนให้พอ · โปรแกรมพรุ่งนี้ยังเป็นตามวันปกติ เลือกโปรแกรมด้านบนได้ถ้าอยากเล่นชดเชย</p></section>`+cardioCard(D,false)}
   else{const m=modsFor(code);const pl=planFor(code);const sk=skippedFor(code);
-    const nSw=Object.keys(m.swap||{}).length,nSk=(m.skip||[]).length,nAd=(m.add||[]).length,chg=nSw+nSk+nAd+(m.short?1:0);
-    const adj=`<section class="card adj"><div class="spread"><h2>ปรับวันนี้</h2>${chg?`<span class="pill warn">${[nSw?'เปลี่ยน '+nSw:'',nSk?'ข้าม '+nSk:'',nAd?'เพิ่ม '+nAd:'',m.short?'เวลาน้อย':''].filter(Boolean).join(' · ')}</span>`:'<span class="pill">ตามโปรแกรม</span>'}</div>
+    const nSw=Object.keys(m.swap||{}).length,nSk=(m.skip||[]).length,nAd=(m.add||[]).length,nOr=(m.order||[]).length?1:0,chg=nSw+nSk+nAd+nOr+(m.short?1:0);
+    const adj=`<section class="card adj"><div class="spread"><h2>ปรับวันนี้</h2>${chg?`<span class="pill warn">${[nSw?'เปลี่ยน '+nSw:'',nSk?'ข้าม '+nSk:'',nAd?'เพิ่ม '+nAd:'',nOr?'สลับลำดับ':'',m.short?'เวลาน้อย':''].filter(Boolean).join(' · ')}</span>`:'<span class="pill">ตามโปรแกรม</span>'}</div>
       <div class="row"><button class="chipbtn${m.short?' on':''}" data-short="${code}" aria-pressed="${!!m.short}">⏱ เวลาน้อย · 3 ท่าแรก</button><button class="chipbtn" data-addpick="${code}">+ เพิ่มท่า</button>${chg?`<button class="chipbtn" data-resetmods="${code}">↺ กลับเป็นโปรแกรมเดิม</button>`:''}</div>
-      <p class="small muted">เครื่องไม่ว่าง เจ็บ หรือไม่มีอุปกรณ์? กด “เปลี่ยน” ที่การ์ดท่าเพื่อเลือกท่าที่ใช้กล้ามเนื้อเดียวกัน การปรับมีผลเฉพาะวันนี้</p></section>`;
+      <p class="small muted">เครื่องไม่ว่าง เจ็บ หรือไม่มีอุปกรณ์? กด ▲▼ เพื่อสลับลำดับท่า หรือ “เปลี่ยน” เพื่อเลือกท่าที่ใช้กล้ามเนื้อเดียวกัน การปรับมีผลเฉพาะวันนี้</p></section>`;
     body=adj+`<p class="note"><b>${P.name}</b> · ${P.th}<br>อุ่นเครื่อง 5 นาที + เซ็ตเบา 2 เซ็ตก่อนท่าหลัก · ท่าหลักหยุดก่อนหมดแรง 1–2 ครั้ง (RIR 1–2) · ครบเพดาน rep ทุกเซ็ต → เพิ่มน้ำหนักครั้งหน้า</p>`
-    +pl.map(x=>exCard(x.e,D,x,code)).join('')
+    +pl.map((x,i)=>exCard(x.e,D,{...x,pos:i,cnt:pl.length},code)).join('')
     +(sk.length?`<section class="card"><h3>ข้ามวันนี้</h3>${sk.map(x=>`<div class="spread skiprow"><span>${esc(x.e.n)} <span class="small muted">${esc(x.e.th)}</span></span><button class="chipbtn" data-unskip="${x.slot}" data-code="${code}">เอากลับ</button></div>`).join('')}</section>`:'')
     +(m.short&&P.ex.length>3?`<p class="small muted" style="text-align:center">โหมดเวลาน้อยซ่อนท่าที่เหลือไว้ กดปิด ⏱ เพื่อแสดงทั้งหมด</p>`:'')
     +cardioCard(D,false)}
@@ -1577,10 +1584,10 @@ function exCard(e,D,slot,code){const sg=suggest(e,S.date);const u=sg.u;const min
       <button class="chk" data-chk aria-pressed="${!!s.done}" aria-label="เสร็จเซ็ต ${i+1}">✓</button></div>`}).join('');
   return `<article class="card ex"><header>${figKey(e.id)?`<button class="demo" data-demo="${e.id}" aria-label="ดูท่า ${esc(e.n)}">${artHTML(e.id)}</button>`:''}<div class="ttl"><h3>${e.n}</h3><p class="th">${EQ[e.id]?`<b class="eqb eq-${EQ[e.id]}">${EQUIP[EQ[e.id]]}</b> `:''}${e.th} · ${e.sets}×${e.lo}–${e.hi} · พัก ${Math.floor(e.rest/60)}:${pad(e.rest%60)}</p>
     ${slot&&slot.orig?`<span class="pill warn">แทน ${esc(slot.orig.n)}</span> `:''}${slot&&slot.added?'<span class="pill warn">เพิ่มวันนี้</span> ':''}${best?`<span class="pill">e1RM ${Math.round(best)}</span>`:''}
-    ${slot?`<div class="exact"><button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
+    ${slot?`<div class="exact">${slot.cnt>1?`<span class="mvgrp"><button class="mvbtn" data-mv="${slot.slot}" data-dir="-1" data-code="${code}" aria-label="เลื่อนขึ้น"${slot.pos===0?' disabled':''}>▲</button><button class="mvbtn" data-mv="${slot.slot}" data-dir="1" data-code="${code}" aria-label="เลื่อนลง"${slot.pos===slot.cnt-1?' disabled':''}>▼</button></span>`:''}<button class="chipbtn" data-swappick="${slot.slot}" data-code="${code}">⇄ เปลี่ยน</button><button class="chipbtn" data-skip="${slot.slot}" data-code="${code}">ข้าม</button></div>`:''}</div></header>
     <p class="hint">${hint}</p>${plates}
     <div class="colhead"><span>#</span><button class="unitbtn" data-unit="${e.id}" aria-label="สลับหน่วยน้ำหนักเป็น ${u==='kg'?'lb':'kg'}">${u.toUpperCase()} ⇄</button><span></span><span>REPS</span><span></span></div>
-    <div class="sets">${rows}</div><div class="setbtns"><button class="setbtn add" data-addset="${e.id}" aria-label="เพิ่มเซ็ต"><span>＋</span> เพิ่มเซ็ต</button>${n>1?`<button class="setbtn rm" data-delset="${e.id}" aria-label="ลบเซ็ตสุดท้าย"><span>−</span> ลบเซ็ต</button>`:''}</div></article>`}
+    <div class="sets">${rows}</div><div class="setstep"><button class="stp" data-delset="${e.id}" aria-label="ลบเซ็ตสุดท้าย"${n<=1?' disabled':''}>−</button><span class="stpl">Sets <b>${n}</b></span><button class="stp" data-addset="${e.id}" aria-label="เพิ่มเซ็ต">+</button></div></article>`}
 function setCount(e,D){const o=((D&&D.setN)||{})[e.id];if(o!=null)return o;const mine=((D&&D.sets)||[]).filter(s=>s.ex===e.id);return Math.max(e.sets,mine.reduce((m,s)=>Math.max(m,s.i+1),0))}
 
 const CARDIO_TYPES={z2:['เดินเร็ว Zone 2',4.3],hiit:['HIIT',8],
@@ -2432,6 +2439,7 @@ app.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return
   else if(a.cdel){const D=day();D.cardioLog=ensureCardioLog(D).filter(x=>x.id!==a.cdel);saveDay();render()}
   else if(a.short){const m=modsFor(a.short,S.date,true);m.short=!m.short;saveDay();render()}
   else if(a.resetmods){const D=day();if(D.mods)delete D.mods[a.resetmods];saveDay();render()}
+  else if(a.mv){const m=modsFor(a.code,S.date,true);const o=planFor(a.code,S.date,true).map(x=>x.slot);const i=o.indexOf(a.mv),j=i+(+a.dir);if(i<0||j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];m.order=o;saveDay();render()}
   else if(a.skip){const m=modsFor(a.code,S.date,true);if(!m.skip.includes(a.skip))m.skip.push(a.skip);saveDay();render()}
   else if(a.unskip){const m=modsFor(a.code,S.date,true);m.skip=m.skip.filter(x=>x!==a.unskip);saveDay();render()}
   else if(a.swappick)openSwap(a.code,a.swappick);
@@ -2555,7 +2563,7 @@ $('#rest').addEventListener('click',e=>{const b=e.target.closest('[data-demo]');
 $('#restClose').addEventListener('click',()=>{clearInterval(restTick);$('#rest').hidden=true});
 
 boot();
-const APP_VERSION='19.6 · 14 ธ.ค. 2026';
+const APP_VERSION='19.7 · 15 ธ.ค. 2026';
 if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
   const upd=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 }).catch(()=>{})});
